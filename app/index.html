@@ -178,7 +178,7 @@ dialog .bad { color: var(--no); min-height: 26px; }
     </svg>
   </section>
   <section class="bench example" id="example" hidden>
-    <div><h2>Fun fact of the day</h2><p class="shown" id="exFact"></p><button class="word" id="exSay">Read it to me</button></div>
+    <div><h2 id="exTitle">Fun fact of the day</h2><p class="shown" id="exFact"></p><button class="word" id="exSay">Read it to me</button></div>
     <div class="proof" id="exProof"></div>
   </section>
   <section class="bench" id="bench" hidden>
@@ -310,7 +310,7 @@ function aloud(text) { speechSynthesis.cancel(); speechSynthesis.speak(Object.as
 
 // Fun fact of the day. If it cannot be fetched, the page simply goes without it
 call('/api/today').then(({ body: f }) => {
-  pop($('exFact'), f.text); proof($('exProof'), f.evidence, f.checks, f.cost_usd, f.evidence.models);
+  $('exTitle').textContent = `Fun fact of the day, about ${f.topic}`; pop($('exFact'), f.text); proof($('exProof'), f.evidence, f.checks, f.cost_usd, f.evidence.models);
   $('exSay').hidden = !window.speechSynthesis; $('exSay').onclick = () => aloud(f.text); $('example').hidden = !$('bench').hidden;
 }, () => {});
 
