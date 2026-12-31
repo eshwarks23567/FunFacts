@@ -45,14 +45,14 @@ def _views(p: dict) -> int:
 
 
 async def _page(http, title: str) -> dict | None:
-    q = await _get(http, titles=title, redirects=1, prop="extracts|pageprops|description|redirects|info|pageviews",
+    q = await _get(http, titles=title, redirects=1, prop="extracts|pageprops|description|redirects|info|pageviews|revisions", rvprop="timestamp",
                    explaintext=1, rdlimit="max", rdnamespace=0, pvipdays=30)
     p = (q.get("pages") or [{"missing": True}])[0]
     if p.get("missing") or p.get("invalid"):
         return None
     props = p.get("pageprops", {})
     return {"qid": props.get("wikibase_item"), "title": p["title"], "description": p.get("description", ""),
-            "url": f"https://en.wikipedia.org/w/index.php?oldid={p['lastrevid']}", "revision": p["lastrevid"],
+            "url": f"https://en.wikipedia.org/w/index.php?oldid={p['lastrevid']}", "revision": p["lastrevid"], "edited": (p.get("revisions") or [{}])[0].get("timestamp"),
             "text": NOT_PROSE.sub("", p.get("extract", "")).strip(), "views": _views(p),
             "aliases": [r["title"] for r in p.get("redirects", [])], "ambiguous": "disambiguation" in props}
 

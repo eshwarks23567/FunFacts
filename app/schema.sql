@@ -87,7 +87,7 @@ create table if not exists daily (
   fact_id bigint not null references facts
 );
 
--- Facts sent in by readers. Passing the checks means 'waiting': a grown-up approves it before others see it.
+-- Facts sent in by readers. After the checks an agent approves or refuses each one. 'waiting' means it was unsure, so an adult decides.
 create table if not exists submissions (
   id bigint generated always as identity primary key,
   fact text not null,

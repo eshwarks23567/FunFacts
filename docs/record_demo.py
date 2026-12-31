@@ -3,6 +3,8 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+OTTER = "Its use of rocks to dislodge prey and to open shells makes it one of the few mammal species to use tools."
+
 url, token, out = sys.argv[1:4]
 CAPTION = """t => { let e = document.getElementById('cap'); if (!e) { e = document.createElement('div'); e.id = 'cap'; document.body.append(e);
   e.style.cssText = 'position:fixed;left:0;right:0;bottom:0;padding:16px 28px;background:#16211c;color:#fff;font:21px/1.4 system-ui;z-index:9'; } e.textContent = t; }"""
@@ -26,7 +28,7 @@ with sync_playwright() as p:
     g.evaluate("document.querySelector('#example').scrollIntoView({behavior: 'smooth', block: 'center'})")
     say("The home page has a fun fact of the day, the same for everyone, with its proof.", 6)
     g.evaluate("scrollTo({top: 0, behavior: 'smooth'})")
-    g.type(".big", "crocodile", delay=130)
+    g.type(".big", "hippopotamus", delay=130)
     g.click("#makeForm .go")
     say("A live run: find the Wikipedia page, write facts with quotes, check them in code, then have a second model judge them.", 1)
     g.wait_for_function("!document.querySelector('#bench').hidden", timeout=150000)
@@ -48,7 +50,7 @@ with sync_playwright() as p:
     g.click(".grown summary")
     g.select_option("#readForm [name=safety]", "standard")
     g.click(".grown summary")
-    tell("crocodle")
+    tell("hipopotamus")
     say("A reader fetches from the catalogue. The name is misspelt, and still finds the topic, best fact first.", 7)
     for _ in range(2):
         g.click("#next")
@@ -69,34 +71,26 @@ with sync_playwright() as p:
     g.wait_for_timeout(700)
     g.evaluate("scrollTo({top: 0, behavior: 'smooth'})")
     say("It is gone from the next fetch, for every reader.", 5)
-    tell("hummingbird")
+    tell("chimpanzee")
     say("A topic we have never seen gets an instant answer, and the pipeline starts in the background.", 3)
     g.wait_for_selector("#one:not(.quiet)", timeout=40000)
     say("A few seconds later the checked facts are stored, and the page shows one by itself.", 7)
     g.click("text=Send a fact")
-    say("Readers can send in their own fact, with the Wikipedia page and the sentence that proves it.", 3)
-    g.fill("[name=source]", "https://en.wikipedia.org/wiki/Sloth")
-    for fact, quote, text in (
-            ("Sloths can run faster than a horse.", "Sloths are almost helpless on the ground but are able to swim.", "The sentence is real but does not prove the claim, so it is refused."),
-            ("Tiny green algae grow in a sloth's fur and help it hide in the trees.", "The shaggy coat has grooved hair that is host to symbiotic green algae which camouflage sloths in the trees and provide it nutrients.", "This one is proven. It still waits for an adult before other children see it.")):
+    say("Readers can send in their own fact, with the Wikipedia page and the sentence that proves it.", 4)
+    g.fill("[name=source]", "https://en.wikipedia.org/wiki/Sea_otter")
+    for fact, quote, text, want in (
+            ("Sea otters build houses out of rocks.", OTTER, "The sentence is real but does not prove the claim, so it is refused at once.", "Not"),
+            ("Sea otters use rocks as tools to crack open shells.", OTTER, "This one passed the checks. An agent then searched for anything that disagrees, and published the fact itself.", "It checks out! Your fact is in")):
         g.fill("[name=fact]", fact)
         g.fill("[name=quote]", quote)
         g.wait_for_timeout(1500)
         g.click("#shareForm .go")
         g.wait_for_function("!document.querySelector('#shareForm .go').disabled", timeout=60000)
+        if not (said := g.inner_text("#shareSays")).startswith(want):
+            raise SystemExit("the caption would be untrue: " + said)
         g.evaluate("document.querySelector('#shareSays').scrollIntoView({behavior: 'smooth', block: 'center'})")
-        say(text, 6)
-    if not g.is_visible("#shareProof"):
-        raise SystemExit("the good fact was refused, so the last captions would be untrue: " + g.inner_text("#shareSays"))
-    g.click(".staff summary")
-    g.fill("#staffForm [name=token]", token)
-    g.click("#staffForm .go")
-    g.wait_for_selector("#queue .go")
-    g.evaluate("document.querySelector('#queue').scrollIntoView({behavior: 'smooth', block: 'center'})")
-    say("An adult sees the fact beside its proof, and approves it or turns it down.", 5)
-    g.locator("#queue .go").last.click()
-    g.wait_for_timeout(1200)
-    g.evaluate("document.querySelector('#staffSays').scrollIntoView({behavior: 'smooth', block: 'center'})")
-    say("Approved facts join the catalogue, with their evidence.", 5)
+        say(text, 7)
+    g.evaluate("document.querySelector('#shareProof').scrollIntoView({behavior: 'smooth', block: 'center'})")
+    say("The agent's decision is stored with the evidence. When it is not sure, an adult decides.", 7)
     c.close()
     b.close()

@@ -11,6 +11,7 @@ The [design note](docs/design-note.pdf) covers the design, trade-offs, benchmark
 | Kept facts that are true and safe | 99%, 84 of 85 (95% interval 94 to 100%), checked by a model from another maker |
 | Good facts that were kept | 79%, 84 of 106 (71 to 86%) |
 | Cost per 1,000 kept facts | $0.17 at published prices (the runs used free tiers) |
+| False facts from readers the agent would publish | 0 of 20 planted ones (95% interval 0 to 16%). It published all 20 real ones |
 | A new topic, start to finish | 5.5 to 7.4 seconds on the live site (four topics) |
 | Fetch latency | Median 3 ms at 500 and 1,000 a second. The 50 ms target at 2,000 a second is **not met** on one laptop |
 
@@ -31,8 +32,8 @@ Set `GEMINI_API_KEY` first (a free key from aistudio.google.com works). Then ope
 | `POST /api/generate` with `{"topic": "octopus"}` | Runs the pipeline: kept facts, rejects with reasons, evidence and cost |
 | `GET /api/facts?topic=cow&reader=r1&age=6-8&safety=strict&n=5` | Best facts this reader has not seen |
 | `GET /api/today` | The fun fact of the day, with its evidence |
-| `POST /api/submissions` with `fact`, `source`, `quote` | Checks a reader's own fact against the Wikipedia page they name. A pass waits for approval |
-| `GET /api/submissions`, `POST /api/submissions/{id}` with `{"approve": true}` | The waiting facts, and an adult's answer. Both need the `X-Admin-Token` header |
+| `POST /api/submissions` with `fact`, `source`, `quote` | Checks a reader's own fact against the Wikipedia page they name, then an agent publishes it, refuses it, or leaves it to an adult |
+| `GET /api/submissions`, `POST /api/submissions/{id}` with `{"approve": true}` | The facts the agent was unsure about, and an adult's answer. Both need the `X-Admin-Token` header |
 | `GET /api/facts/{id}/audit` | Evidence, check results, cost, and withdrawal reason |
 | `POST /api/facts/{id}/withdraw` | Pulls a fact. Needs the `X-Admin-Token` header |
 
@@ -44,6 +45,7 @@ python -m venv .venv
 .venv/Scripts/python -m tests.test_gates
 .venv/Scripts/python -m tests.test_pipeline
 .venv/Scripts/python -m tests.test_catalogue
+.venv/Scripts/python -m tests.test_agent
 ```
 
 ## Load test
@@ -80,6 +82,7 @@ Each script says how it works at the top. Results are saved in `eval/`, so `--re
 | `python -m eval.judges --report` | Judge models, on planted errors |
 | `python -m eval.audit --report` | Precision and recall |
 | `python -m eval.repeats` | The repeat cut-off. Add `--model` for the backup check |
+| `python -m eval.agent --report` | How often the agent publishes real facts and planted false ones |
 | `python -m eval.rerun` | How alike two runs are |
 | `python -m eval.sample` | Writes the sample output |
 

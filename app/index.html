@@ -115,6 +115,8 @@ mark { background: linear-gradient(var(--proof) 0 0) no-repeat 0 0 / 100% 100%; 
 .fields span, .fields p { font-size: 16px; font-weight: 400; color: #35507a; }
 .fields input, .fields textarea, .staff input { width: 100%; padding: 12px 16px; font-weight: 400; background: #fff; border: 3px solid var(--ink); border-radius: 14px; }
 .fields .go { justify-self: start; }
+.trail h2 { font-size: 20px; margin-top: 18px; }
+.trail p { display: block; padding: 7px 0; border-top: 2px solid rgb(28 43 99 / .18); }
 .staff { max-width: 760px; margin-top: 56px; }
 .staff form { display: flex; gap: 12px; align-items: center; }
 .staff .go { height: 50px; font-size: 17px; }
@@ -225,9 +227,10 @@ dialog .bad { color: var(--no); min-height: 26px; }
       <button class="go">Check my fact</button>
     </form>
     <p class="says" id="shareSays" role="status"></p>
+    <div class="trail" id="trail"></div>
     <div class="proof how" id="shareProof" hidden></div>
   </section>
-  <details class="grown staff"><summary>For grown-ups: facts waiting for you</summary>
+  <details class="grown staff"><summary>For grown-ups: facts the agent was not sure about</summary>
     <form id="staffForm"><input name="token" type="password" required autocomplete="off" aria-label="Admin token" placeholder="Admin token"><button class="go">Show them</button></form>
     <p id="staffSays" role="status"></p><ul id="queue"></ul>
   </details>
@@ -302,6 +305,7 @@ function proof(box, e, checks, cost, models) {
     row('Suits', `Age ${checks.age} and up${checks.caution ? ', mentions danger or death' : ''}`);
   }
   if (models) { row('Written by', models.drafter); row('Checked by', models.judge); }
+  if (e.agent) row('Agent', `${{ approve: 'Approved', refuse: 'Refused', ask_adult: 'Not sure' }[e.agent.verdict]}. ${e.agent.reason}`);
   if (cost != null) row('Cost', `$${cost.toFixed(5)}`);
   box.replaceChildren(el('h2', 'The words that prove it'), passage(e), dl);
 }
@@ -391,10 +395,11 @@ $('pullForm').addEventListener('submit', async e => {
 // Send a fact
 $('shareForm').addEventListener('submit', async e => {
   e.preventDefault(); const go = e.target.querySelector('.go'), says = $('shareSays');
-  go.disabled = true; $('shareProof').hidden = true; says.textContent = 'Reading the page and checking your proof.'; mood('work');
+  go.disabled = true; $('shareProof').hidden = true; says.textContent = 'Checking your proof. Then our agent looks for anything that disagrees, which takes a few seconds.'; $('trail').replaceChildren(); mood('work');
   try {
-    const { body: r } = await post('/api/submissions', Object.fromEntries(new FormData(e.target))), ok = r.status === 'waiting';
-    says.replaceChildren(el('b', ok ? 'It checks out! ' : `${FAILED[r.rejected_for]}. `), ok ? 'A grown-up will look at it, and then other children can read it.' : `${r.reason.replace(/\.$/, '')}. You can change it and try again.`);
+    const { body: r } = await post('/api/submissions', Object.fromEntries(new FormData(e.target))), ok = r.status !== 'refused' && r.status !== 'declined', agent = r.evidence.agent;
+    says.replaceChildren(el('b', ok ? 'It checks out! ' : `${FAILED[r.rejected_for]}. `), ok ? (r.status === 'approved' ? 'Your fact is in, and other children can read it now.' : 'Our agent was not quite sure about it, so a grown-up will decide.') : `${r.reason.replace(/\.$/, '')}. You can change it and try again.`);
+    if (agent) $('trail').replaceChildren(el('h2', 'What the agent did'), ...agent.steps.map((s, i) => nth(el('p', s.did === 'read' ? `Read the page "${s.for}"` : `Searched Wikipedia for "${s.for}"`, 'w'), i * 9)), nth(el('p', agent.reason, 'w'), agent.steps.length * 9));
     if (ok) { proof($('shareProof'), r.evidence, r.checks, null, r.evidence.models); $('shareProof').hidden = false; e.target.reset(); yay(); }
   } catch (err) { says.textContent = err.message; } finally { go.disabled = false; if (pen.dataset.mood === 'work') mood(''); }
 });

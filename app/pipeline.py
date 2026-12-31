@@ -11,7 +11,7 @@ from urllib.parse import unquote
 
 import httpx
 
-from . import catalogue, gates, llm, wiki
+from . import agent, catalogue, gates, llm, wiki
 
 DRAFTER = os.getenv("DRAFTER") or "gemma-4-26b-a4b-it"
 JUDGE = os.getenv("JUDGE") or "gemini-3.5-flash-lite"
@@ -285,7 +285,7 @@ class BadSource(RuntimeError):
 
 
 async def submit(db, http, fact: str, source: str, quote: str, daily_cap: int) -> dict:
-    """A reader's own fact and its proof go through the same checks as ours. Passing means waiting for a grown-up."""
+    """A reader's own fact and its proof go through the same checks as ours, then an agent decides. It publishes, refuses, or leaves it to an adult."""
     # Only Wikipedia: anyone can put up a page that "proves" anything, and fetching any address given would be unsafe
     if not (link := WIKI_LINK.match(source.strip())):
         raise BadSource("The link must be a page on en.wikipedia.org.")
@@ -308,8 +308,23 @@ async def submit(db, http, fact: str, source: str, quote: str, daily_cap: int) -
         c |= {"kept": False, "rank": None, "rejected_for": "new", "reason": f"Already stored as: {near['text']}"}
     c["evidence"]["models"] = c["models"]
     result["_pages"] = [{k: v for k, v in page.items() if k != "text"}]
+    if c["kept"]:
+        try:
+            ruling = await asyncio.wait_for(agent.verify(http, fact, quote, page), 45)
+        except (llm.ModelError, httpx.HTTPError, TimeoutError, RuntimeError, KeyError) as e:
+            print("agent failed:", repr(e)[:300], flush=True)
+            ruling = {"verdict": "ask_adult", "reason": "The checking agent could not finish.", "steps": [], "model": agent.AGENT, "usd": 0.0}
+        c["evidence"]["agent"] = ruling
+        c["cost_usd"] += ruling["usd"]
+        if ruling["verdict"] == "refuse":
+            c |= {"kept": False, "rank": None, "rejected_for": "true", "reason": ruling["reason"]}
     status = "waiting" if c["kept"] else "refused"
     await db.execute("update submissions set status = $2, result = $3::text::jsonb where id = $1", sid, status, json.dumps(result))
+    if c["kept"] and ruling["verdict"] == "approve":
+        done = await decide(db, sid, True)
+        status = done["status"]
+        if status == "declined":
+            c |= {"rejected_for": "new", "reason": done["reason"]}
     return {"id": sid, "status": status, "about": page["title"], **{k: c[k] for k in ("fact", "rejected_for", "reason", "checks", "evidence")}}
 
 

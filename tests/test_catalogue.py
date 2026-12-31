@@ -4,7 +4,7 @@ import json
 
 import asyncpg
 
-from app import catalogue as c, llm, pipeline
+from app import agent, catalogue as c, llm, pipeline
 
 BASE = "postgresql://postgres:local@127.0.0.1:5433/"
 
@@ -122,7 +122,7 @@ async def main():
     await db.execute("update daily set day = day - 1")
     assert (await c.today(db))["id"] not in (a["id"], b["id"])
 
-    # A reader's fact: refused without real proof, waits when it passes, and is only served once approved
+    # A reader's fact: refused without real proof. The agent publishes or refuses it, and an adult decides when the agent is unsure or fails
     line = "Quokkas can climb small trees to reach their favourite leaves"
     page |= {"url": "u", "text": line + ", which few people know. " * 3}
     pipeline.run = real_run
@@ -132,7 +132,13 @@ async def main():
 
     async def embed(http, texts):
         return [vec(7) for _ in texts], {"usd": 0, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
-    llm.ask, llm.embed = ask, embed
+    ruling = "ask_adult"
+
+    async def verify(*_):
+        if ruling == "crash":
+            raise llm.ModelError("down")
+        return {"verdict": ruling, "reason": "Because.", "steps": [], "model": "m", "usd": .001}
+    llm.ask, llm.embed, agent.verify = ask, embed, verify
     link, send = "https://en.wikipedia.org/wiki/Quokka", lambda fact, link, quote, cap=9: pipeline.submit(db, None, fact, link, quote, cap)
     for bad in ("https://example.com/wiki/Quokka", "http://169.254.169.254/en.wikipedia.org/wiki/x", "https://en.wikipedia.org.evil.com/wiki/Quokka"):
         try:
@@ -141,6 +147,13 @@ async def main():
         except pipeline.BadSource:
             pass
     assert (await send("Quokkas can fly.", link, "Quokkas can fly over the tall mountains"))["rejected_for"] == "true"
+    ruling = "refuse"
+    s = await send("Quokkas can climb trees.", link, line)
+    assert s["status"] == "refused" and s["reason"] == "Because." and await pipeline.waiting(db) == []
+    ruling = "crash"
+    s = await send("Quokkas can climb trees.", link, line)
+    assert s["status"] == "waiting" and await pipeline.decide(db, s["id"], False)
+    ruling = "ask_adult"
     s = await send("Quokkas can climb trees.", link, line)
     assert s["status"] == "waiting" and "_vec" not in s and [w["id"] for w in await pipeline.waiting(db)] == [s["id"]]
     assert (await ask_topic("quokka"))["facts"] == []
@@ -149,6 +162,12 @@ async def main():
     assert (await c.audit(db, done["fact_id"]))["evidence"]["models"]["drafter"] == "a reader"
     assert await pipeline.decide(db, s["id"], True) is None and await pipeline.waiting(db) == []
     assert (await send("Quokkas climb trees.", link, line))["rejected_for"] == "new"
+    ruling = "approve"
+    async def embed(http, texts):
+        return [vec(8) for _ in texts], {"usd": 0, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
+    llm.embed = embed
+    assert (await send("Quokkas eat leaves from trees.", link, line))["status"] == "approved"
+    assert [f["text"] for f in (await ask_topic("quokka", "other"))["facts"]] == ["Quokkas can climb trees.", "Quokkas eat leaves from trees."]
     try:
         await send("Quokkas can climb trees.", link, line, 3)
         raise AssertionError("over the cap")
