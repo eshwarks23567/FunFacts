@@ -13,7 +13,7 @@ from . import catalogue, gates, llm, wiki
 
 DRAFTER = os.getenv("DRAFTER") or "gemma-4-26b-a4b-it"
 JUDGE = os.getenv("JUDGE") or "gemini-3.5-flash-lite"
-FALLBACK = "gemini-3.1-flash-lite"  # drafts when the free Gemma is busy: faster, but costs more
+FAST = "gemini-3.1-flash-lite"  # drafts when somebody is waiting: about 2 s instead of 15, at twice the cost
 NO_SOURCE = {"status": "no_source", "message": "Wikipedia has no page for this topic, so nothing can be checked."}
 KEEP, DRAFTS, MIN_FUN, EVIDENCE_CHARS = 10, 16, 3, 16_000
 
@@ -111,8 +111,33 @@ async def judge_facts(http, model: str, page: dict, items: list[dict]) -> tuple[
     return votes, total
 
 
+REPEATS = """You get a numbered list of facts about one topic. Find facts that repeat an earlier one: a child who knew the earlier fact would learn nothing new from the later one.
+Different wording, order or detail level is still a repeat. Facts about the same subject that tell different things are not repeats.
+Return only a JSON list of [later number, earlier number] pairs, or [] if there are none."""
+
+
+async def find_repeats(http, model: str, facts: list[str], known: list[str] = ()) -> tuple[dict[int, str], dict]:
+    """Backup for the embeddings: {position in facts: the earlier or already stored fact it repeats}."""
+    every = [*known, *facts]
+    pairs, used = await llm.ask(http, model, REPEATS, "\n".join(f"{i}. {f}" for i, f in enumerate(every, 1)))
+    good = [p for p in pairs if isinstance(p, list) and len(p) == 2 and all(isinstance(x, int) for x in p) and 1 <= p[1] < p[0] <= len(every)]
+    return {a - 1 - len(known): every[b - 1] for a, b in good if a > len(known)}, used
+
+
+async def compare(http, model: str, facts: list[str], known: list[str]) -> tuple[list, dict[int, str], dict]:
+    """Vectors for the facts, or, when the embedding service is over its limit, the repeats a model finds."""
+    try:
+        vecs, used = await llm.embed(http, facts)
+        return vecs, {}, used
+    except llm.ModelError as e:
+        print("no embeddings, so a model looks for repeats:", repr(e)[:120], flush=True)
+        # ponytail: these facts are stored without a vector, so a later run with vectors cannot compare against them
+        found, used = await find_repeats(http, model, facts, known)
+        return [None] * len(facts), found, used
+
+
 async def run(http, topic: str, drafter: str = DRAFTER, judge: str = JUDGE, page: dict | None = None,
-              drafted: tuple[list, dict] | None = None) -> dict:
+              drafted: tuple[list, dict] | None = None, known: list[str] = ()) -> dict:
     pages = [page] if page else await wiki.lookup(http, topic)
     out = {"topic": topic, "status": "ok", "drafter": drafter, "judge": judge, "candidates": [], "steps": {}, "usd": 0.0}
     if not pages:
@@ -133,17 +158,19 @@ async def run(http, topic: str, drafter: str = DRAFTER, judge: str = JUDGE, page
     alive = [c for c in cands if not c["failed"]]
 
     if alive:
-        vecs, out["steps"]["embed"] = await llm.embed(http, [c["fact"] for c in alive])
+        # Side by side, which saves a second. The few repeats get judged for nothing.
+        (vecs, repeats, out["steps"]["embed"]), (votes, out["steps"]["judge"]) = await asyncio.gather(
+            compare(http, judge, [c["fact"] for c in alive], known), judge_facts(http, judge, page, alive))
         for i, c in enumerate(alive):
             c["vec"] = vecs[i]
-            for other in alive[:i]:
+            if i in repeats:
+                c["failed"] = "new", f"Too close to: {repeats[i]}"
+            for other in alive[:i] if vecs[i] else []:
                 if not other["failed"] and sum(a * b for a, b in zip(c["vec"], other["vec"])) >= catalogue.SAME_FACT:
                     c["failed"] = "new", f"Too close to: {other['fact']}"
                     break
-        alive = [c for c in alive if not c["failed"]]
-        votes, out["steps"]["judge"] = await judge_facts(http, judge, page, alive)
         for c, v in zip(alive, votes):
-            c["verdict"], c["failed"] = v, verdict(v)
+            c["verdict"], c["failed"] = v, c["failed"] or verdict(v)
 
     good = sorted((c for c in cands if not c["failed"]), key=lambda c: (-c["verdict"]["fun"], c["verdict"]["age"], len(c["fact"]), c["fact"]))
     for c in good[KEEP:]:
@@ -205,6 +232,12 @@ async def _wait_for(db, rid: int) -> dict:
 
 async def generate(db, http, topic: str, daily_cap: int) -> dict:
     """What the API calls: reuse a run on the same page, or run, store and remember it."""
+    # ponytail: a run under a day old is reused without asking Wikipedia whether the page changed
+    if saved := await db.fetchval("""select result from runs where result is not null and at > now() - interval '1 day' and qid = (
+            select t.qid from aliases a join topics t on t.id = a.topic_id where a.alias = any($1::text[])
+            order by array_position($1::text[], a.alias), a.weight desc, t.id limit 1)
+            order by id desc limit 1""", catalogue.spellings(topic)):
+        return json.loads(saved) | {"reused": True}
     pages = await wiki.lookup(http, topic)
     if not pages:
         await db.execute("update wanted_topics set status = 'no_source' where name = $1", (catalogue.spellings(topic) or [""])[0])
@@ -220,16 +253,17 @@ async def generate(db, http, topic: str, daily_cap: int) -> dict:
         if not busy and await c.fetchval("select count(*) from runs where at > now() - interval '1 day'") >= daily_cap:
             raise OverLimit
         rid = busy or await c.fetchval("insert into runs (qid, revision, models) values ($1, $2, $3) returning id",
-                                       pages[0]["qid"], pages[0]["revision"], f"{DRAFTER} + {JUDGE}")
+                                       pages[0]["qid"], pages[0]["revision"], f"{FAST} + {JUDGE}")
     if busy:
         return await _wait_for(db, busy)
+    known = [r["text"] for r in await db.fetch("select f.text from facts f join topics t on t.id = f.topic_id where t.qid = $1", pages[0]["qid"])]
     try:
         try:
-            result = await asyncio.wait_for(run(http, topic, page=pages[0]), 60)
+            result = await asyncio.wait_for(run(http, topic, FAST, page=pages[0], known=known), 25)
         except (llm.ModelError, TimeoutError) as e:
-            print("using the fallback drafter:", repr(e)[:200], flush=True)
-            result = await run(http, topic, FALLBACK, page=pages[0])
-            await db.execute("update runs set models = $2 where id = $1", rid, f"{FALLBACK} + {JUDGE}")
+            print("using the slower drafter:", repr(e)[:200], flush=True)
+            result = await run(http, topic, DRAFTER, page=pages[0], known=known)
+            await db.execute("update runs set models = $2 where id = $1", rid, f"{DRAFTER} + {JUDGE}")
         result["_pages"], result["other_meanings"] = pages, [p["title"] for p in pages[1:]]
         result = await store(db, result)
     except Exception:

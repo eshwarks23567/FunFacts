@@ -36,7 +36,7 @@ class Timing:
 
         async def timed(message):
             if message["type"] == "http.response.start":
-                message["headers"] = [*message["headers"], (b"cache-control", b"no-store"),  # a withdrawn fact must not live on in a cache
+                message["headers"] = [*message["headers"], *([(b"cache-control", b"no-store")] if scope["path"].startswith("/api") else []),  # a withdrawn fact must not live on in a cache
                                       (b"server-timing", b"app;dur=%.2f" % ((time.perf_counter() - t) * 1000))]
             await send(message)
         await self.app(scope, receive, timed)
@@ -105,12 +105,13 @@ async def post_generate(request: Request, body: Topic):
 
 @app.get("/", include_in_schema=False)
 async def home():
-    return FileResponse(Path(__file__).parent / "index.html")
+    return FileResponse(Path(__file__).parent / "index.html", headers={"cache-control": "public, max-age=0, s-maxage=31536000"})  # Vercel's edge keeps it until the next deployment
 
 
 @app.get("/fonts/andika-{weight}.woff2", include_in_schema=False)
 async def font(weight: Literal["400", "700"]):  # Andika by SIL, Open Font License. Served here so no font service sees our readers
-    return FileResponse(Path(__file__).parent / "fonts" / f"andika-{weight}.woff2", media_type="font/woff2")
+    return FileResponse(Path(__file__).parent / "fonts" / f"andika-{weight}.woff2", media_type="font/woff2",
+                        headers={"cache-control": "public, max-age=31536000, immutable"})
 
 
 class Withdrawal(BaseModel):

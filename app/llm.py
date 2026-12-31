@@ -35,7 +35,8 @@ def _where(model: str) -> tuple[str, str]:
 async def _post(http: httpx.AsyncClient, model: str, path: str, body: dict) -> dict:
     base, key = _where(model)
     last = ""
-    for attempt in range(4):
+    tries = 1 if path == "embeddings" else 4  # embeddings have a backup, so nobody waits for them
+    for attempt in range(tries):
         wait = 3 * 2 ** attempt
         try:
             r = await http.post(base + path, json=body, headers={"Authorization": f"Bearer {key}"}, timeout=120)
@@ -49,7 +50,7 @@ async def _post(http: httpx.AsyncClient, model: str, path: str, body: dict) -> d
                 wait = min(int(told[1] or told[2]) + 1, 65)
             if r.status_code not in (200, 429, 500, 502, 503, 504) or "per day" in r.text.lower() or "PerDay" in r.text:  # a daily limit will not clear by waiting
                 break
-        if attempt < 3:
+        if attempt < tries - 1:
             await asyncio.sleep(wait)
     raise ModelError(f"{model}: {last}")
 

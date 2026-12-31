@@ -4,6 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fun facts, checked</title>
 <meta name="description" content="Fun facts for readers aged 6 to 12, each shown with the sentence that proves it.">
+<link rel="preload" href="/fonts/andika-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/andika-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: Andika; src: url(/fonts/andika-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: Andika; src: url(/fonts/andika-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
@@ -48,7 +50,7 @@ main { scroll-margin-top: 200px; max-width: 1240px; margin: 0 auto; padding: 24p
 @keyframes ink { from { stroke-dashoffset: 190; } }
 @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.08); } }
 .w, #kept li, .card { animation: pop .55s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i) * 40ms) backwards; }
-.w { display: inline-block; }
+.w { display: inline-block; animation-duration: .35s; animation-delay: calc(var(--i) * 15ms); }
 .spark { position: fixed; z-index: 9; width: 18px; height: 18px; margin: -9px; pointer-events: none; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
 
 .cards { display: flex; padding: 8px 0 4px 6px; }
@@ -290,7 +292,7 @@ $('makeForm').addEventListener('submit', async ev => {
   const says = $('makeSays'), go = ev.target.querySelector('.go'), topic = new FormData(ev.target).get('topic').trim(), t = Date.now();
   if (!topic) return;
   $('bench').append($('proof')); chosen = null; $('bench').hidden = true; go.disabled = true;
-  const tick = () => says.textContent = `Reading about ${topic}, writing facts, then checking each one. ${Math.round((Date.now() - t) / 1000)} seconds so far, usually about 20.`;
+  const tick = () => says.textContent = `Reading about ${topic}, writing facts, then checking each one. ${Math.round((Date.now() - t) / 1000)} seconds so far, usually under 10.`;
   tick(); const timer = setInterval(tick, 1000); mood('work');
   try {
     const { body: r } = await post('/api/generate', { topic });
@@ -308,27 +310,31 @@ $('makeForm').addEventListener('submit', async ev => {
 });
 
 // Read facts
-const COLOURS = ['#ffc4d6', '#a6e3c4', '#b9d2ff', '#ffcb8f'], form = $('readForm'); let turn = 0, now = null, pick = null;
-async function tell() {
+const COLOURS = ['#ffc4d6', '#a6e3c4', '#b9d2ff', '#ffcb8f'], form = $('readForm'); let turn = 0, now = null, pick = null, again = 0;
+async function tell(tries = 0) {
+  clearTimeout(again);
   form.reader.value = form.reader.value.trim() || store.get('reader') || `reader-${1000 + Math.floor(Math.random() * 9000)}`;
   const f = new FormData(form), topic = f.get('topic').trim(); if (!topic || !form.reportValidity()) return;
   store.set('reader', f.get('reader')); if (pick && pick.topic !== topic) pick = null;
   const q = new URLSearchParams({ topic, reader: f.get('reader'), age: f.get('age'), safety: f.get('safety'), n: 1 }); if (pick) q.set('topic_id', pick.id);
-  const buttons = [form.querySelector('.go'), $('next')]; buttons.forEach(b => b.disabled = true);
+  const buttons = [form.querySelector('.go'), $('next')]; if (!tries) buttons.forEach(b => b.disabled = true);
   try {
     const { body: r, ms } = await call('/api/facts?' + q), fact = r.facts[0], one = $('one'), note = $('note');
     if (now) { $('list').prepend(el('li', now.text)); $('told').hidden = false; }
     now = fact || null; $('how').hidden = true; $('howBtn').setAttribute('aria-expanded', 'false'); $('acts').hidden = !fact;
     one.className = fact ? 'one' : 'one quiet';
-    window.speechSynthesis?.cancel(); if (fact) yay(); else mood('');
-    pop(one, fact ? fact.text : { no_new_facts: `That is every fact we have for this reader. Try another topic, age or safety setting.`, preparing: `Nothing about ${topic} yet. We have started looking, so ask again in a minute.` }[r.status] || 'Pick the meaning you want.');
+    window.speechSynthesis?.cancel(); const looking = r.status === 'preparing' && tries < 12;
+    if (looking) again = setTimeout(tell, 3000, tries + 1);  // a new topic takes a few seconds, so ask again without being told to
+    if (fact) yay(); else if (!looking) mood(''); else if (!tries) mood('work');
+    if (!looking || !tries) pop(one, fact ? fact.text : { no_new_facts: `That is every fact we have for this reader. Try another topic, age or safety setting.`, preparing: looking ? `Looking for facts about ${topic}. This takes a few seconds.` : `No facts about ${topic} yet. Check the spelling, or try another name for it.` }[r.status] || 'Pick the meaning you want.');
     if (fact) document.documentElement.style.setProperty('--stage', COLOURS[turn++ % COLOURS.length]);
     note.textContent = r.topic ? `${r.topic.title}, found in ${Math.max(1, Math.round(ms))} ms. ` : '';
     if ((r.other_meanings || []).length) { note.append('Or did you mean '); r.other_meanings.forEach((m, i) => { const b = el('button', m.title, 'word'); b.onclick = () => { pick = { topic, id: m.id }; tell(); }; note.append(i ? ' or ' : '', b); }); note.append('?'); }
   } catch (err) { $('note').textContent = err.message; } finally { buttons.forEach(b => b.disabled = false); }
 }
 form.addEventListener('submit', e => { e.preventDefault(); tell(); });
-$('next').onclick = tell;
+form.addEventListener('input', () => { clearTimeout(again); if (pen.dataset.mood === 'work') mood(''); });
+$('next').onclick = () => tell();
 $('sayBtn').hidden = !window.speechSynthesis;
 $('sayBtn').onclick = () => { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(now.text), { lang: 'en', rate: .9 })); };
 $('howBtn').onclick = async () => {

@@ -12,7 +12,7 @@ async def main():
     pages, dot = load(), lambda a, b: sum(x * y for x, y in zip(a, b))
     async with httpx.AsyncClient() as http:
         async def one(topic):
-            a, b = [[c["fact"] for c in (await pipeline.run(http, topic, pipeline.FALLBACK, page=pages[topic]))["candidates"] if c["kept"]] for _ in range(2)]
+            a, b = [[c["fact"] for c in (await pipeline.run(http, topic, pipeline.FAST, page=pages[topic]))["candidates"] if c["kept"]] for _ in range(2)]
             va, vb = (await llm.embed(http, a))[0], (await llm.embed(http, b))[0]
             same = sum(any(dot(x, y) >= catalogue.SAME_FACT for y in va) for x in vb)
             print(f"{topic}: kept {len(a)} then {len(b)}; {same} of {len(b)} facts in the second run were also in the first, {len(set(a) & set(b))} word for word")

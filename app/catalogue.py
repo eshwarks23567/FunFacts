@@ -53,17 +53,18 @@ async def save_topic(db, qid: str, title: str, description: str, aliases: dict[s
         return tid
 
 
-async def add_fact(db, topic_id: int, text: str, embedding: list[float], age_min: int, caution: int,
+async def add_fact(db, topic_id: int, text: str, embedding: list[float] | None, age_min: int, caution: int,
                    score: float, evidence: dict, checks: dict, cost_usd: float) -> dict:
     """Store a checked fact, or refuse it and name the stored fact it repeats."""
-    vec = "[" + ",".join(map(str, embedding)) + "]"
+    vec = "[" + ",".join(map(str, embedding)) + "]" if embedding else None
     async with db.acquire() as c, c.transaction():
         await c.execute("select pg_advisory_xact_lock($1)", topic_id)  # two writers cannot both add it
         # ponytail: compares within one topic (~50 rows, exact). A repeat filed under another topic gets in.
         # Withdrawn facts still count, so a wrong fact cannot come back.
         near = await c.fetchrow("""select id, text, 1 - (embedding <=> $2::text::halfvec) as similarity from facts
             where topic_id = $1 and embedding is not null
-            order by embedding <=> $2::text::halfvec limit 1""", topic_id, vec)
+            order by embedding <=> $2::text::halfvec limit 1""", topic_id, vec) if vec else await c.fetchrow(
+            "select id, text, 1.0 as similarity from facts where topic_id = $1 and lower(text) = lower($2)", topic_id, text)
         if near and near["similarity"] >= SAME_FACT:
             return {"added": False, "repeats": dict(near)}
         fid = await c.fetchval("""insert into facts (topic_id, text, age_min, caution, score, embedding)

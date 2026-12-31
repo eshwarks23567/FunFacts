@@ -48,6 +48,20 @@ async def main():
     r = await run([{"fact": "They have three.", "quote": Q}, {"fact": None}], [])
     assert reasons(r) == ["clear", "clear"] and "judge" not in r["steps"]
 
+    # Embeddings over their limit: a model finds repeats, of an earlier fact or a stored one. Nonsense pairs are ignored
+    async def ask(http, model, system, user):
+        used = {"model": model, "calls": 1, "usd": .001, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
+        if system == pipeline.REPEATS:
+            return [[2, 1], [4, 3], [3, 9], "x", [1, 1]], used  # 1 is the stored fact, 2 to 4 are the new ones
+        return (drafts(3) if system == pipeline.DRAFT else [[i, "", 4, 6, 0, ""] for i in (1, 2, 3)]), used
+
+    async def no_embed(http, texts):
+        raise llm.ModelError("429 per day")
+    llm.ask, llm.embed = ask, no_embed
+    r = await pipeline.run(None, "octopus", page=PAGE, known=["Stored fact."])
+    assert reasons(r) == [None, "new", "new"] and r["candidates"][1]["reason"] == "Too close to: Stored fact.", r["candidates"]
+    assert r["candidates"][0]["_vec"] is None and r["usd"] == .003
+
     # Malformed judge rows are never a pass
     for row in (None, {}, [], [1], [1, None, 4, 6, 0], [1, "yes", 4, 6, 0, ""], [1, "", 4, 6], [1, "untrue", 4, 6, 0, ""]):
         assert pipeline.read_vote(row) is None, row

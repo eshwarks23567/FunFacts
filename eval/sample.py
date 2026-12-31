@@ -23,7 +23,7 @@ async def main():
                 drafts = [{"fact": c["fact"], "quote": c["evidence"]["quote"]} for c in r["candidates"]]
                 r = await pipeline.run(http, topic, page=page, drafted=(drafts, r["steps"]["draft"]))
             else:
-                r = await pipeline.run(http, topic, pipeline.FALLBACK, page=page)
+                r = await pipeline.run(http, topic, pipeline.FAST, page=page)
             r = pipeline.public(r)
             run = {"status": r["status"], "cost_usd": round(r["usd"], 8), "steps": r["steps"]}
             lines += [c | {"run": run} for c in r["candidates"]]

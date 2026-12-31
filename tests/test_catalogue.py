@@ -52,6 +52,10 @@ async def main():
     race = await asyncio.gather(*[add(octo, "Octopus blood is blue.", vec(2), score=.8) for _ in range(5)])
     assert sum(r["added"] for r in race) == 1
 
+    # Without a vector a fact is still stored once, and later facts with vectors are not compared with it
+    assert (await add(volcano, "Lava glows.", None))["added"] and not (await add(volcano, "lava glows.", None))["added"]
+    assert (await add(volcano, "Ash is rock.", vec(9)))["added"]
+
     # Filters and order
     await add(octo, "Hard fact.", vec(3), age=9, score=.95)
     await add(octo, "Scary fact.", vec(4), caution=1, score=.7)
@@ -84,9 +88,10 @@ async def main():
 
     # Two servers asked for one new page: one run, both get its result. A failed run frees the page at once.
     page = {"qid": "Q1", "title": "Quokka", "description": "", "views": 1, "aliases": [], "revision": 5}
-    calls, broken = [], False
+    calls, looked, broken = [], [], False
 
     async def lookup(http, topic):
+        looked.append(topic)
         return [dict(page)]
 
     async def run(http, topic, *a, **kw):
@@ -100,6 +105,8 @@ async def main():
     both = await asyncio.gather(*[pipeline.generate(db, None, "quokka", 9) for _ in range(2)])
     assert len(calls) == 1 and sorted(r.get("reused", False) for r in both) == [False, True]
     page["revision"], broken = 6, True
+    assert (await pipeline.generate(db, None, "Quokkas", 9))["reused"] and len(looked) == 2  # under a day old: Wikipedia is not asked
+    await db.execute("update runs set at = at - interval '2 days'")
     both = await asyncio.gather(*[pipeline.generate(db, None, "quokka", 9) for _ in range(2)], return_exceptions=True)
     assert all(isinstance(r, llm.ModelError) for r in both) and len(calls) == 3  # one run and its fallback
     broken = False

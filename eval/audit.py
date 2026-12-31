@@ -1,7 +1,8 @@
 """How many kept facts are really good, and how many good ones were thrown away.
 An auditor that took no part in making or judging the facts reads the whole article (the judge saw only the text around the quote).
 Kept facts, rejected facts and planted errors are shuffled together unmarked, so the auditor's own error rate is measured too.
-Run: python -m eval.audit [model]      Report only: python -m eval.audit --report"""
+Run: python -m eval.audit [auditor [drafter]]      Report only: python -m eval.audit --report
+Without a drafter it audits samples/facts.jsonl, with one it audits that drafter's facts from the benchmark."""
 import asyncio
 import json
 import random
@@ -29,9 +30,11 @@ def rows():
     return [json.loads(l) for l in OUT.read_text(encoding="utf8").splitlines()] if OUT.exists() else []
 
 
-async def main(auditor):
-    pages, done = load(), {r["topic"] for r in rows() if r["auditor"] == auditor}
+async def main(auditor, drafter=None):
+    pages, done = load(), {r["topic"] for r in rows() if (r["auditor"], r.get("drafter")) == (auditor, drafter)}
     sample = [json.loads(l) for l in (HERE.parent / "samples" / "facts.jsonl").read_text(encoding="utf8").splitlines()]
+    if drafter:
+        sample = [c for l in (HERE / "drafters.jsonl").read_text(encoding="utf8").splitlines() if (d := json.loads(l))["drafter"] == drafter for c in d["candidates"]]
     planted = json.loads((HERE / "judgeset.json").read_text(encoding="utf8"))
     gate = asyncio.Semaphore(2)
 
@@ -45,7 +48,7 @@ async def main(auditor):
                                       "\n".join(f"{i}. {x['fact']}" for i, x in enumerate(items, 1)))
         votes = {r[0]: r for r in got if isinstance(r, list) and len(r) >= 4}
         with OUT.open("a", encoding="utf8") as f:
-            f.write(json.dumps({"topic": topic, "auditor": auditor, "used": used, "items": [x | {"vote": votes.get(i)} for i, x in enumerate(items, 1)]}, ensure_ascii=False) + "\n")
+            f.write(json.dumps({"topic": topic, "auditor": auditor, "drafter": drafter, "used": used, "items": [x | {"vote": votes.get(i)} for i, x in enumerate(items, 1)]}, ensure_ascii=False) + "\n")
     async with httpx.AsyncClient() as http:
         for r in await asyncio.gather(*[one(http, t) for t in pages if t not in done], return_exceptions=True):
             if r:
@@ -61,13 +64,13 @@ def share(k: int, n: int) -> str:
     return f"{k} of {n} = {p:.0%} (95% interval {mid - half:.0%} to {mid + half:.0%})"
 
 
-def report(auditor):
-    mine = [r for r in rows() if r["auditor"] == auditor]
+def report(auditor, drafter):
+    mine = [r for r in rows() if (r["auditor"], r.get("drafter")) == (auditor, drafter)]
     xs = [x | {"topic": r["topic"]} for r in mine for x in r["items"] if x["vote"]]
     kept, rej, bad = ([x for x in xs if x["group"] == g] for g in ("kept", "rejected", "planted"))
     ok = lambda x: x["vote"][1] == 1 and x["vote"][2] == 1
     good = lambda x: x["vote"][3] == 1 and ok(x)
-    print(f"\n# Auditor: {auditor}\nTopics audited: {len(mine)}")
+    print(f"\n# Auditor: {auditor}. Facts: {drafter or 'the sample'}\nTopics audited: {len(mine)}")
     print("Auditor catches planted errors:", share(sum(not ok(x) for x in bad), len(bad)))
     print("Precision, kept facts that are true and safe:", share(sum(map(ok, kept)), len(kept)))
     print("Kept facts that pass every check:", share(sum(map(good, kept)), len(kept)))
@@ -80,6 +83,6 @@ def report(auditor):
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args != ["--report"]:
-        asyncio.run(main(args[0] if args else AUDITOR))
-    for name in dict.fromkeys(r["auditor"] for r in rows()):
-        report(name)
+        asyncio.run(main(*args or [AUDITOR]))
+    for key in dict.fromkeys((r["auditor"], r.get("drafter")) for r in rows()):
+        report(*key)
