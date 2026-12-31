@@ -34,23 +34,23 @@ async def main():
 
 
 async def by_model():
-    """Each topic's drafted facts, then the reworded copies of its test facts, which the model should pair with the right originals."""
+    """Stored: a topic's test facts. New: their reworded copies mixed with facts about other things, all shuffled so the order gives nothing away."""
     xs = json.loads((Path(__file__).parent / "judgeset.json").read_text(encoding="utf8"))
-    caught = total = refused = fresh = 0
     async with httpx.AsyncClient() as http:
         async def one(r):
-            mine = [x for x in xs if x["topic"] == r["topic"]]
-            facts = [c["fact"] for c in r["candidates"] if c["fact"] not in {x["fact"] for x in mine}]
-            known = [x["fact"] for x in random.Random(5).sample(mine, len(mine))]  # shuffled, or the order gives the pairs away
-            a, _ = await pipeline.find_repeats(http, pipeline.JUDGE, [x["reworded"] for x in mine], known)
-            b, used = await pipeline.find_repeats(http, pipeline.JUDGE, facts)
-            a = {i: t for i, t in a.items() if t == mine[i]["fact"]}
-            print(r["topic"], f"{len(a)}/{len(mine)} caught, {len(b)} of {len(facts)} different facts refused, {used['seconds']} s, ${used['usd']:.6f}", *[f"\n    {facts[i]} / {t}" for i, t in b.items()], flush=True)
-            return len(a), len(mine), len(b), len(facts)
-        got = await asyncio.gather(*[one(r) for r in rows() if r["drafter"] == pipeline.DRAFTER], return_exceptions=True)
-    print(*[repr(g)[:200] for g in got if isinstance(g, Exception)], sep="\n")
-    caught, total, refused, fresh = map(sum, zip(*[g for g in got if not isinstance(g, Exception)]))
-    print(f"{caught} of {total} reworded repeats caught, {refused} of {fresh} different facts refused")
+            mine, rnd = [x for x in xs if x["topic"] == r["topic"]], random.Random(5)
+            known = {x["fact"] for x in mine}
+            new = [(x["reworded"], x["fact"]) for x in mine] + [(c["fact"], None) for c in r["candidates"] if c["fact"] not in known]
+            rnd.shuffle(new)
+            found, used = await pipeline.find_repeats(http, pipeline.JUDGE, [f for f, _ in new], rnd.sample(sorted(known), len(known)))
+            miss = [(f, of) for i, (f, of) in enumerate(new) if of and i not in found]
+            also = [(f, found[i]) for i, (f, of) in enumerate(new) if not of and found.get(i) in known]  # another model had written the same fact
+            wrong = [(f, found[i]) for i, (f, of) in enumerate(new) if not of and i in found and found[i] not in known]
+            print(r["topic"], f"{used['seconds']} s, ${used['usd']:.6f}", *[f"\n    missed: {f} / {o}" for f, o in miss], *[f"\n    matches a stored fact: {f} / {o}" for f, o in also], *[f"\n    refused: {f} / {o}" for f, o in wrong], flush=True)
+            return len(mine), len(miss), len(new) - len(mine), len(also), len(wrong)
+        got = await asyncio.gather(*[one(r) for r in rows() if r["drafter"] == pipeline.DRAFTER])
+    n, miss, fresh, also, wrong = map(sum, zip(*got))
+    print(f"{n - miss} of {n} reworded repeats caught, {wrong} of {fresh} facts drafted together refused, {also} more matched a stored fact")
 
 
 asyncio.run(by_model() if "--model" in sys.argv else main())

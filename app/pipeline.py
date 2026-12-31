@@ -113,13 +113,14 @@ async def judge_facts(http, model: str, page: dict, items: list[dict]) -> tuple[
 
 REPEATS = """You get a numbered list of facts about one topic. Find facts that repeat an earlier one: a child who knew the earlier fact would learn nothing new from the later one.
 Different wording, order or detail level is still a repeat. Facts about the same subject that tell different things are not repeats.
-Return only a JSON list of [later number, earlier number] pairs, or [] if there are none."""
+Return only a JSON list with one row for every new fact, in order: [its number, the number of the earlier fact it repeats, or 0 if it is new].
+Compare each one with every earlier fact, not only the one just before it."""
 
 
 async def find_repeats(http, model: str, facts: list[str], known: list[str] = ()) -> tuple[dict[int, str], dict]:
     """Backup for the embeddings: {position in facts: the earlier or already stored fact it repeats}."""
     every = [*known, *facts]
-    pairs, used = await llm.ask(http, model, REPEATS, "\n".join(f"{i}. {f}" for i, f in enumerate(every, 1)))
+    pairs, used = await llm.ask(http, model, REPEATS, "\n".join(f"{i}. {f}" for i, f in enumerate(every, 1)) + f"\n\nNew facts: {len(known) + 1} to {len(every)}.")
     good = [p for p in pairs if isinstance(p, list) and len(p) == 2 and all(isinstance(x, int) for x in p) and 1 <= p[1] < p[0] <= len(every)]
     return {a - 1 - len(known): every[b - 1] for a, b in good if a > len(known)}, used
 
