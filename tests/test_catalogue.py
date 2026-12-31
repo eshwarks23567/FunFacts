@@ -1,5 +1,6 @@
 """Run: python -m tests.test_catalogue  (needs `docker compose up -d db`; uses its own scratch database)."""
 import asyncio
+import json
 
 import asyncpg
 
@@ -28,7 +29,7 @@ async def main():
         return await c.add_fact(db, tid, text, v, age, caution, score, {"quote": text}, {"true": True}, 0.0001)
 
     async def ask(topic, reader="r", age=12, strict=False, n=10, **kw):
-        return await c.fetch(db, topic, reader, age, strict, n, **kw)
+        return json.loads(await c.fetch(db, topic, reader, age, strict, n, **kw))
 
     cattle = await c.save_topic(db, "Q830", "Cattle", "farm animal", {"cow": 1, "bull": .5})
     octo = await c.save_topic(db, "Q40152", "Octopus", "sea animal", {})
@@ -38,12 +39,11 @@ async def main():
 
     # Topic matching
     for text, want in [("cow", cattle), ("Cows", cattle), ("the octopus!", octo), ("octopuses", octo), ("octpus", octo),
-                       ("volcanoes", volcano), ("Mercury", planet)]:
-        got = await c.resolve(db, text)
-        assert got and got[0]["id"] == want, (text, got)
-    assert [t["id"] for t in await c.resolve(db, "mercury")] == [planet, metal]
-    for text in ["cot", "zebra", "!!!", "' or 1=1 --"]:
-        assert await c.resolve(db, text) == [], text
+                       ("ocotpus", octo), ("octopuss", octo), ("volcanoes", volcano), ("cattel", cattle), ("bulll", cattle), ("Mercury", planet)]:
+        assert (await ask(text))["topic"]["id"] == want, text
+    for text in ["cot", "bill", "zebra", "", "!!!", "' or 1=1 --", "x" * 120]:
+        assert (await ask(text))["status"] == "preparing", text
+    await db.execute("truncate seen, wanted_topics")
 
     # Repeats refused, also when two writers race
     first = await add(octo, "Octopuses have three hearts.", vec(0), score=.9)

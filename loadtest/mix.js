@@ -34,7 +34,7 @@ function name(i) {
 }
 export default function () {
   const x = Math.random();
-  const kind = x < .65 ? 'exact' : x < .8 ? 'plural' : x < .9 ? 'returning' : x < .95 ? 'misspelt' : 'unknown';
+  const kind = __ENV.KIND || (x < .65 ? 'exact' : x < .8 ? 'plural' : x < .9 ? 'returning' : x < .95 ? 'misspelt' : 'unknown'); // KIND=exact runs one kind alone
   const r = 1 + Math.floor(Math.random() * 5000000);
   let i = 1 + Math.floor(200000 * Math.random() ** 3);           // a few topics are far more popular
   if (kind === 'returning') i = r % 200000 + 1;
@@ -45,15 +45,17 @@ export default function () {
   const res = http.get(`${__ENV.URL}/api/facts?topic=${encodeURIComponent(q)}&reader=r${r}&age=${x * 1000 % 2 < 1 ? '6-8' : '9-12'}&n=5`,
     { tags: { kind, name: 'fetch' } });
   server.add(parseFloat((res.headers['Server-Timing'] || 'dur=99999').split('dur=')[1]), { kind });
+  const body = res.status === 200 ? JSON.parse(res.body) : { facts: [] };
   check(res, {
     'status 200': a => a.status === 200,
-    'right answer': a => kind === 'unknown' ? a.body.includes('"preparing"') : a.body.includes('"status":"ok"'),
-    'no repeat for returning reader': a => kind !== 'returning' || JSON.parse(a.body).facts.every(f => (f.id - 1) % 50 >= 5),
+    [`right answer, ${kind}`]: () => kind === 'unknown' ? body.status === 'preparing' : body.status === 'ok' && body.topic.id === i,
+    'no repeat for returning reader': () => kind !== 'returning' || body.facts.every(f => (f.id - 1) % 50 >= 5),
   });
 }
 export function handleSummary(d) {
   const m = d.metrics, row = k => (m[k] ? m[k].values : null);
   const out = { rate: RATE, peak: row('server_ms{phase:peak}'), checks: row('checks{phase:peak}'), sent: row('http_reqs{phase:peak}'), dropped: row('dropped_iterations') };
   for (const k of ['exact', 'plural', 'returning', 'misspelt', 'unknown']) out[k] = row(`server_ms{phase:peak,kind:${k}}`);
+  for (const c of d.root_group.checks) if (c.fails) out[`failed: ${c.name}`] = `${c.fails} of ${c.fails + c.passes}`;
   return { stdout: Object.entries(out).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n') + '\n' };
 }

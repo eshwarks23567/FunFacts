@@ -4,7 +4,7 @@ import time
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from . import catalogue
@@ -20,13 +20,23 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Fun facts", lifespan=lifespan)
 
 
-@app.middleware("http")
-async def timing(request: Request, call_next):
-    t = time.perf_counter()
-    r = await call_next(request)
-    r.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - t) * 1000:.2f}"
-    r.headers["Cache-Control"] = "no-store"  # a withdrawn fact must not live on in a cache
-    return r
+class Timing:
+    """Plain ASGI, because the @app.middleware wrapper costs more than the fetch itself."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        t = time.perf_counter()
+
+        async def timed(message):
+            if message["type"] == "http.response.start":
+                message["headers"] = [*message["headers"], (b"cache-control", b"no-store"),  # a withdrawn fact must not live on in a cache
+                                      (b"server-timing", b"app;dur=%.2f" % ((time.perf_counter() - t) * 1000))]
+            await send(message)
+        await self.app(scope, receive, timed)
+
+
+app.add_middleware(Timing)
 
 
 @app.get("/api/facts")
@@ -35,8 +45,9 @@ async def get_facts(request: Request, topic: str = Query(min_length=1, max_lengt
                     safety: Literal["strict", "standard"] = "strict", n: int = Query(5, ge=1, le=10),
                     topic_id: int | None = Query(None, ge=1, lt=2**63)):
     # age_min is the youngest age a fact suits: 6-8 gets facts for 6 year olds, 9-12 gets those and harder ones.
-    return await catalogue.fetch(request.app.state.db, topic.replace("\0", ""), reader.replace("\0", ""),
+    body = await catalogue.fetch(request.app.state.db, topic.replace("\0", ""), reader.replace("\0", ""),
                                  6 if age == "6-8" else 9, safety == "strict", n, topic_id)
+    return Response(body, media_type="application/json")
 
 
 @app.get("/api/facts/{fact_id}/audit")

@@ -13,7 +13,9 @@ SAME_FACT = 0.90  # ponytail: provisional cosine cut-off, tune on real paraphras
 async def connect(url: str, **kw) -> asyncpg.Pool:
     # No statement cache: Neon's pooled endpoint runs PgBouncer in transaction mode.
     cache = 0 if "-pooler." in url else 100
-    return await asyncpg.create_pool(url, statement_cache_size=cache, **kw)
+    # No reset query between uses: nothing here sets session state, and it would double the round trips.
+    async def keep(_): pass
+    return await asyncpg.create_pool(url, statement_cache_size=cache, reset=keep, **kw)
 
 
 def spellings(raw: str) -> list[str]:
@@ -33,48 +35,10 @@ def spellings(raw: str) -> list[str]:
     return [x for x in out if x]
 
 
-async def resolve(db, raw: str) -> list[dict]:
-    """Every topic the text could mean, likeliest first. Fuzzy only when nothing matches exactly."""
-    names = spellings(raw)
-    if not names:
-        return []
-    rows = await db.fetch(
-        """select t.id, t.title, t.description, a.alias from aliases a join topics t on t.id = a.topic_id
-           where a.alias = any($1::text[])
-           order by array_position($1::text[], a.alias), a.weight desc, t.id limit 10""", names)
-    if rows:
-        best = rows[0]["alias"]
-        return [dict(r) for r in rows if r["alias"] == best]
-    q = names[0]
-    if not 4 <= len(q) <= 80:
-        return []
-    row = await db.fetchrow(
-        """select t.id, t.title, t.description, a.alias from aliases a join topics t on t.id = a.topic_id
-           where a.alias % $1 and levenshtein_less_equal(a.alias, $1, $2) <= $2 and length(a.alias) <= 90
-           order by levenshtein(a.alias, $1), a.weight desc, t.id limit 1""", q, 1 if len(q) < 6 else 2)
-    return [dict(row)] if row else []
-
-
-async def fetch(db, topic: str, reader: str, age: int, strict: bool, n: int, topic_id: int | None = None) -> dict:
-    found = await resolve(db, topic)
-    if topic_id is not None:
-        found.sort(key=lambda t: t["id"] != topic_id)
-        if not found or found[0]["id"] != topic_id:
-            return {"status": "unknown_meaning", "facts": []}
-    if not found:
-        name = spellings(topic)
-        if name and len(name[0]) <= 80:
-            await db.execute("""insert into wanted_topics (name) values ($1)
-                on conflict (name) do update set asked = wanted_topics.asked + 1""", name[0])
-        return {"status": "preparing", "facts": [], "message": "No facts about this yet. We are looking for some."}
-    top = found[0]
-    rows = await db.fetch("select * from fetch_facts($1, $2, $3, $4, $5)", reader, top["id"], age, 0 if strict else 1, n)
-    return {
-        "status": "ok" if rows else "no_new_facts",
-        "topic": {k: top[k] for k in ("id", "title", "description")},
-        "other_meanings": [{k: t[k] for k in ("id", "title", "description")} for t in found[1:]],
-        "facts": [dict(r) for r in rows],
-    }
+async def fetch(db, topic: str, reader: str, age: int, strict: bool, n: int, topic_id: int | None = None) -> str:
+    """JSON text, built in Postgres. The work is in fetch_facts() in schema.sql."""
+    return await db.fetchval("select fetch_facts($1, $2, $3, $4, $5, $6)",
+                             spellings(topic) or [""], reader, age, 0 if strict else 1, n, topic_id)
 
 
 async def save_topic(db, qid: str, title: str, description: str, aliases: dict[str, float]) -> int:
@@ -83,7 +47,7 @@ async def save_topic(db, qid: str, title: str, description: str, aliases: dict[s
             on conflict (qid) do update set title = excluded.title, description = excluded.description
             returning id""", qid, title, description)
         clean = {spellings(a)[0]: w for a, w in {title: 1.0, **aliases}.items() if spellings(a)}
-        await c.executemany("""insert into aliases values ($1, $2, $3)
+        await c.executemany("""insert into aliases (alias, topic_id, weight) values ($1, $2, $3)
             on conflict (alias, topic_id) do update set weight = excluded.weight""",
             [(a, tid, w) for a, w in clean.items()])
         return tid

@@ -32,7 +32,7 @@ python -m venv .venv
 
 ## Load test
 
-`loadtest/seed.py` fills a separate database with 1M topics, 10M facts and 5M reader histories (about 8 minutes).
+`loadtest/seed.py` fills a separate database with 1M topics, 10M facts and 5M reader histories (about 12 minutes).
 
 ```
 .venv/Scripts/python -m loadtest.seed
@@ -40,6 +40,20 @@ docker compose -f docker-compose.yml -f docker-compose.load.yml up -d api
 docker run --rm -i --network adiiva_default -e URL=http://api:8000 grafana/k6 run - < loadtest/mix.js
 ```
 
+**Results so far.** Target: 99th percentile under 50 ms at 2,000 a second. **Not met yet.** Times are measured in the API.
+
+| Rate | Length | Median | 95th | 99th | Notes |
+|---|---|---|---|---|---|
+| 500/s | 12 s | 2.9 ms | 6.4 ms | 18.6 ms | Warm cache, 2 GB database memory |
+| 500/s | 40 s | 3.0 ms | 9.4 ms | 58.3 ms | Straight after a database restart |
+| 1,000/s | 15 s | 3.3 ms | 17.7 ms | 35.6 ms | |
+| 1,000/s | 45 s | 3.2 ms | 29.3 ms | 103.3 ms | |
+| 2,000/s | 15 s | 394 ms | 1,659 ms | 2,691 ms | Saturated: about 1,550/s served |
+
+The API, Postgres and the load generator all shared one laptop (Core i5-12450H, 12 threads, 7.6 GB for Docker). A fetch costs about 1.6 ms of CPU in the API and 2.4 ms in Postgres. The first version managed 256/s. What helped: one database round trip per fetch, a typo index, and not waiting for the disk on reader-history writes. A database crash can therefore lose about the last half second of histories.
+
+About 2% of misspelt synthetic names match a different, equally close name.
+
 ## Built with
 
-Python, FastAPI, asyncpg, Postgres 17 with pgvector and pg_trgm, k6, Docker, Wikipedia. Claude Code (Claude Opus 5.6) was used to write the code and tests.
+Python, FastAPI, asyncpg, Postgres 17 with pgvector, k6, Docker, Wikipedia. Claude Code (Claude Opus 5.6) was used to write the code and tests.
