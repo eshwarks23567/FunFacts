@@ -4,3 +4,6 @@ __pycache__/
 .vercel/
 eval/vectors.json
 eval/*.new
+
+.vercel
+.env*.local
