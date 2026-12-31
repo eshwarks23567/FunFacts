@@ -22,7 +22,7 @@ with sync_playwright() as p:
 
     g.goto(url)
     say("A topic goes in. Only facts that a source proves come out, for readers aged 6 to 12.", 6)
-    g.type(".big", "platypus", delay=130)
+    g.type(".big", "flamingo", delay=130)
     g.click("#makeForm .go")
     say("A live run: find the Wikipedia page, write facts with quotes, check them in code, then have a second model judge them.", 1)
     g.wait_for_function("!document.querySelector('#bench').hidden", timeout=150000)
@@ -35,8 +35,9 @@ with sync_playwright() as p:
         say("Facts that failed are listed with the reason.", 7)
     g.evaluate("location.hash = '#read'")
     g.select_option("#readForm [name=age]", "9-12")
+    g.click(".grown summary")
     g.select_option("#readForm [name=safety]", "standard")
-    tell("platipus")
+    tell("flamengo")
     say("A reader fetches from the catalogue. The name is misspelt, and still finds the topic, best fact first.", 7)
     for _ in range(2):
         g.click("#next")
@@ -57,11 +58,11 @@ with sync_playwright() as p:
     g.wait_for_timeout(700)
     g.evaluate("scrollTo({top: 0, behavior: 'smooth'})")
     say("It is gone from the next fetch, for every reader.", 5)
-    tell("pangolin")
+    tell("meerkat")
     say("A topic we have never seen gets an instant answer, and the pipeline starts in the background.", 7)
     for _ in range(12):  # ask again until the background run has finished
         g.wait_for_timeout(8000)
-        tell("pangolin")
+        tell("meerkat")
         if "Nothing about" not in g.inner_text("#one"):
             break
     else:

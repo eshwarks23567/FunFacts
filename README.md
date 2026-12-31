@@ -81,4 +81,4 @@ Each script says how it works at the top. Results are saved in `eval/`, so `--re
 
 ## Built with
 
-Python, FastAPI, asyncpg, Postgres 17 with pgvector, k6, Docker, Wikipedia, Google Gemini and Gemma models, NVIDIA Nemotron through OpenRouter, Vercel, Neon. The typeface is Andika by SIL (Open Font License). Claude Code (Claude Opus 5.6) was used to write the code and tests.
+Python, FastAPI, asyncpg, Postgres 17 with pgvector, k6, Docker, Wikipedia, Google Gemini and Gemma models, NVIDIA Nemotron through OpenRouter, Vercel, Neon. The typeface is Andika by SIL (Open Font License). The page motion follows ideas from React Bits, rewritten in plain CSS and script. Claude Code (Claude Opus 5.6) was used to write the code and tests.

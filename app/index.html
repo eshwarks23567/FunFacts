@@ -7,7 +7,7 @@
 <style>
 @font-face { font-family: Andika; src: url(/fonts/andika-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: Andika; src: url(/fonts/andika-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
-:root { --ink: #1c2b63; --soft: #4d5a8c; --pool: #dcebf4; --line: #a9c3d6; --proof: #ffe14d; --no: #b8301a; --stage: #ffc4d6; }
+:root { --ink: #1c2b63; --soft: #4d5a8c; --pool: #cbe8fb; --line: #a9c3d6; --proof: #ffe14d; --no: #b8301a; --stage: #ffc4d6; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: var(--pool); color: var(--ink); font: 17px/1.55 Andika, Verdana, sans-serif; }
 body.reading { background: var(--stage); transition: background .35s; }
@@ -23,17 +23,49 @@ ol, ul { list-style: none; }
 .top nav { display: flex; gap: 4px; }
 .top nav a { padding: 8px 18px; border-radius: 99px; text-decoration: none; }
 .top nav a[aria-current] { background: var(--ink); color: #fff; }
-main { max-width: 1240px; margin: 0 auto; padding: 24px 28px 90px; }
+#readCards { margin-top: 20px; }
+main { scroll-margin-top: 200px; max-width: 1240px; margin: 0 auto; padding: 24px 28px 90px; }
 
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; }
+.ask > * { grid-column: 1; }
+.ask #pen { grid-area: 1 / 2 / span 4; align-self: center; margin-right: 6vw; }
 .ask h1 { font-size: clamp(34px, 5.4vw, 62px); line-height: 1.12; letter-spacing: -.015em; max-width: 17ch; }
 .ask form { display: flex; gap: 12px; margin: 28px 0 14px; max-width: 760px; }
 .big { flex: 1; min-width: 0; height: 68px; padding: 0 22px; font-size: 26px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; }
 .go { height: 68px; padding: 0 28px; font-size: 20px; font-weight: 700; background: var(--ink); color: #fff; border: 0; border-radius: 14px; cursor: pointer; white-space: nowrap; }
+.go { box-shadow: 0 5px 0 #0c1638; transition: translate .08s, box-shadow .08s; }
 .go:hover { background: #2c3f8a; }
+.go:active { translate: 0 5px; box-shadow: none; }
 .go:disabled { opacity: .6; cursor: progress; }
 .word { background: none; border: 0; padding: 4px 2px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .word:hover { text-decoration-thickness: 3px; }
-.tries { color: var(--soft); display: flex; flex-wrap: wrap; gap: 0 14px; align-items: baseline; }
+
+/* The motion follows ideas from React Bits (Split Text, Bounce Cards, Click Spark), written here in plain CSS and script */
+@keyframes pop { from { opacity: 0; transform: translateY(.5em) scale(.6) rotate(-6deg); } }
+@keyframes sweep { from { background-size: 0 100%; } }
+@keyframes jump { 0%, 100% { transform: none; } 15% { transform: scale(1.12, .86); } 45% { transform: translateY(-34px) scale(.94, 1.08); } 75% { transform: scale(1.08, .92); } }
+@keyframes scribble { from { transform: translateX(-12px) rotate(-9deg); } to { transform: translateX(12px) rotate(9deg); } }
+@keyframes ink { from { stroke-dashoffset: 190; } }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.08); } }
+.w, #kept li, .card { animation: pop .55s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i) * 40ms) backwards; }
+.w { display: inline-block; }
+.spark { position: fixed; z-index: 9; width: 18px; height: 18px; margin: -9px; pointer-events: none; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+
+.cards { display: flex; padding: 8px 0 4px 6px; }
+.card { width: 128px; margin-right: -8px; padding: 10px 8px 8px; background: #fff; border: 0; border-radius: 18px; box-shadow: 0 3px 0 rgb(28 43 99 / .18); cursor: pointer; rotate: var(--tilt); transition: rotate .25s, translate .25s, scale .25s cubic-bezier(.3, 1.6, .5, 1); }
+.card svg { display: block; width: 100%; height: 78px; }
+.card:hover, .card:focus-visible { rotate: 0deg; scale: 1.1; z-index: 1; }
+@media (hover: hover) and (min-width: 861px) { .card:hover ~ .card { translate: 14px; } .card:has(~ .card:hover) { translate: -14px; } }
+
+#pen { width: 210px; overflow: visible; }
+#pen .all { transform-origin: 100px 236px; }
+#pen .eyes { transform-origin: 100px 122px; animation: blink 5s infinite; }
+#pen .pupils { transform: translate(var(--ex, 0px), var(--ey, 3px)); }
+#pen .open, #pen .line, #pen[data-mood=yay] .shut { display: none; }
+#pen[data-mood=yay] .open, #pen[data-mood=work] .line { display: block; }
+#pen[data-mood=yay] .all { animation: jump .6s ease-out 2; }
+#pen[data-mood=work] .all { animation: scribble .45s ease-in-out infinite alternate; }
+#pen .line { stroke-dasharray: 190; animation: ink 1.8s linear infinite; }
 .says { margin-top: 26px; font-size: 19px; max-width: 62ch; }
 
 .bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; margin-top: 30px; align-items: start; }
@@ -55,7 +87,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 24px 28px 90px; }
 aside.proof { position: sticky; top: 20px; }
 .proof h2 { font-size: 17px; font-weight: 400; color: var(--soft); }
 .page { font-size: 20px; line-height: 1.75; margin: 10px 0 22px; color: var(--soft); overflow-wrap: anywhere; }
-mark { background: var(--proof); color: var(--ink); padding: 3px 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+mark { background: linear-gradient(var(--proof) 0 0) no-repeat 0 0 / 100% 100%; color: var(--ink); padding: 3px 1px; animation: sweep 1.1s ease-out .3s both; }
 .proof dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 20px; font-size: 16px; }
 .proof dt { color: var(--soft); }
 .proof dd { overflow-wrap: anywhere; }
@@ -66,7 +98,10 @@ mark { background: var(--proof); color: var(--ink); padding: 3px 1px; -webkit-bo
 .set [name=topic] { width: 230px; }
 .set [name=reader] { width: 150px; }
 .set .go { height: 48px; font-size: 17px; padding: 0 22px; }
-.stage { min-height: 46vh; display: grid; align-content: center; padding: 40px 0 26px; }
+.grown { font-size: 15px; }
+.grown summary { min-height: 48px; padding: 12px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.grown div { display: flex; flex-wrap: wrap; gap: 12px 16px; padding-bottom: 6px; }
+.stage { min-height: 46vh; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: center; padding: 34px 0 26px; }
 .stage .one { font-size: clamp(34px, 6vw, 76px); line-height: 1.14; letter-spacing: -.018em; font-weight: 700; max-width: 19ch; text-wrap: balance; }
 .stage .one.quiet { font-size: clamp(26px, 3.6vw, 44px); font-weight: 400; max-width: 26ch; }
 .acts { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; min-height: 68px; }
@@ -88,9 +123,17 @@ dialog .bad { color: var(--no); min-height: 26px; }
   .bench { grid-template-columns: minmax(0, 1fr); }
   .bench li .proof { margin: 4px 0 14px; padding: 20px; }
   .top, main { padding-left: 18px; padding-right: 18px; }
+  #pen { width: 84px; }
+  .ask { column-gap: 10px; }
+  .ask > * { grid-column: 1 / -1; }
+  .ask h1 { grid-column: 1; }
+  .ask #pen { grid-area: 1 / 2; margin: 0; }
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: center; }
+  .card { flex: 0 1 128px; min-width: 0; font-size: 15px; }
+  .card svg { height: 58px; }
 }
 @media (max-width: 560px) { .ask form { flex-direction: column; } .big { flex: none; width: 100%; } .set label, .set input, .set select, .set .go { width: 100% !important; } .set label { flex: 1 1 40%; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 
 <header class="top">
@@ -105,8 +148,19 @@ dialog .bad { color: var(--no); min-height: 26px; }
       <input class="big" name="topic" required maxlength="120" aria-label="Topic" placeholder="octopus" autocomplete="off">
       <button class="go">Find facts</button>
     </form>
-    <p class="tries">Try <button class="word">wombat</button><button class="word">Mercury</button><button class="word">godzilla</button><button class="word">volcanoes</button></p>
+    <div class="cards" id="makeCards" role="group" aria-label="Topics to try"></div>
     <p class="says" id="makeSays" role="status"></p>
+    <svg id="pen" viewBox="0 0 200 250" aria-hidden="true" fill="none" stroke-linecap="round">
+      <path class="line" d="M12 240q11-14 22 0t22 0 22 0 22 0 22 0 22 0 22 0 22 0" stroke="#ffe14d" stroke-width="13"/>
+      <g class="all">
+        <path d="M82 212v24h-10M118 212v24h10M52 142q-26 4-30 28M148 142q26-6 30-32" stroke="#1c2b63" stroke-width="8"/>
+        <path d="M86 44V24l28-13v33z" fill="#ff9d2e"/><path d="M62 78l16-36h44l16 36z" fill="#1c2b63"/>
+        <rect x="50" y="70" width="100" height="146" rx="24" fill="#ffe14d"/><path d="M50 182h100v10a24 24 0 0 1-24 24H74a24 24 0 0 1-24-24z" fill="#1c2b63"/>
+        <g class="eyes"><circle cx="80" cy="120" r="16" fill="#fff"/><circle cx="120" cy="120" r="16" fill="#fff"/><g class="pupils" fill="#1c2b63"><circle cx="80" cy="120" r="8"/><circle cx="120" cy="120" r="8"/></g></g>
+        <circle cx="64" cy="146" r="7" fill="#ff9db8"/><circle cx="136" cy="146" r="7" fill="#ff9db8"/>
+        <path class="shut" d="M88 148q12 11 24 0" stroke="#1c2b63" stroke-width="5"/><path class="open" d="M84 146h32q-2 22-16 22t-16-22z" fill="#1c2b63"/>
+      </g>
+    </svg>
   </section>
   <section class="bench example" id="example">
     <div><p>For example, about the Moon</p><p class="shown" id="exFact"></p></div>
@@ -125,14 +179,18 @@ dialog .bad { color: var(--no); min-height: 26px; }
 <main id="read" hidden>
   <form class="set" id="readForm">
     <label>Topic <input name="topic" required maxlength="120" value="octopus" autocomplete="off"></label>
-    <label>Reader <input name="reader" required maxlength="64" autocomplete="off"></label>
     <label>Age <select name="age"><option value="6-8">6 to 8</option><option value="9-12">9 to 12</option></select></label>
-    <label>Safety <select name="safety"><option value="strict">Strict</option><option value="standard">Standard</option></select></label>
     <button class="go">Tell me a fact</button>
+    <details class="grown"><summary>Settings for grown-ups</summary><div>
+      <label>Reader <input name="reader" maxlength="64" autocomplete="off"></label>
+      <label>Safety <select name="safety"><option value="strict">Strict</option><option value="standard">Standard</option></select></label>
+    </div></details>
   </form>
-  <section class="stage" aria-live="polite"><p class="one quiet" id="one">Pick a topic, and get one fact at a time. You will never get the same one twice.</p></section>
+  <div class="cards" id="readCards" role="group" aria-label="Topics to try"></div>
+  <section class="stage" id="stage" aria-live="polite"><p class="one quiet" id="one">Tap a picture to get a fact. You will never get the same one twice.</p></section>
   <div class="acts" id="acts" hidden>
     <button class="go" id="next">Another fact</button>
+    <button class="word" id="sayBtn">Read it to me</button>
     <button class="word" id="howBtn" aria-expanded="false">How do we know?</button>
     <button class="word" id="wrongBtn">This is wrong</button>
   </div>
@@ -162,6 +220,31 @@ async function call(url, options) {
   return { body, ms: parseFloat((r.headers.get('server-timing') || '').split('dur=')[1]) };
 }
 const post = (url, data, headers) => call(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(data) });
+
+// Delight: words pop in, clicks throw stars, and the pen reacts
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), pen = $('pen'), nth = (e, i) => (e.style.setProperty('--i', i), e);
+const pop = (box, text) => box.replaceChildren(...text.split(' ').flatMap((w, i) => [nth(el('span', w, 'w'), i), ' ']));
+function mood(m) { pen.dataset.mood = ''; pen.getBoundingClientRect(); pen.dataset.mood = m; }  // measuring restarts the animation
+function spark(x, y, n = 8, reach = 46) {
+  if (!calm.matches) for (let i = 0; i < n; i++) {
+    const a = (i + Math.random() / 2) / n * 2 * Math.PI, s = el('i', null, 'spark');
+    s.style.cssText = `left:${x}px;top:${y}px;background:${['#ff5c8a', '#fff', '#ff9d2e', '#1c2b63'][i % 4]}`; document.body.append(s);
+    s.animate({ transform: ['scale(1)', `translate(${Math.cos(a) * reach}px, ${Math.sin(a) * reach}px) rotate(140deg) scale(0)`] }, { duration: 650, easing: 'ease-out' }).onfinish = () => s.remove();
+  }
+}
+function yay() { mood('yay'); const r = pen.getBoundingClientRect(); spark(r.x + r.width / 2, r.y + r.height / 4, 14, r.width * .8); }
+addEventListener('click', e => { if (e.detail) spark(e.clientX, e.clientY); });  // detail is 0 for keyboard presses, which have no position
+addEventListener('pointermove', e => { const r = pen.getBoundingClientRect(), a = Math.atan2(e.clientY - r.y - r.height / 2, e.clientX - r.x - r.width / 2); pen.style.setProperty('--ex', Math.cos(a) * 7 + 'px'); pen.style.setProperty('--ey', Math.sin(a) * 7 + 'px'); });
+const CARDS = {
+  Octopus: '<path d="M26 50q-4 22-18 18M38 54q-2 20-10 20M50 56v20M62 54q2 20 10 20M74 50q4 22 18 18" fill="none" stroke="#ff7a9c" stroke-width="9" stroke-linecap="round"/><ellipse cx="50" cy="34" rx="30" ry="28" fill="#ff7a9c"/><g fill="#1c2b63"><circle cx="40" cy="38" r="5"/><circle cx="60" cy="38" r="5"/></g><path d="M45 48q5 5 10 0" fill="none" stroke="#1c2b63" stroke-width="3" stroke-linecap="round"/>',
+  Volcanoes: '<g fill="#c5d3e6"><circle cx="42" cy="12" r="9"/><circle cx="56" cy="9" r="8"/><circle cx="66" cy="16" r="6"/></g><path d="M4 76l32-48h28l32 48z" fill="#7d5a9e"/><path d="M36 28h28l8 12q-4 10-9 1-3 22-9 4-5 10-9-4-6 8-14-3z" fill="#ff7a2e"/>',
+  Mercury: '<circle cx="50" cy="40" r="35" fill="#d3b79a"/><g fill="#b3937a"><circle cx="36" cy="28" r="8"/><circle cx="64" cy="36" r="5"/><circle cx="54" cy="58" r="10"/><circle cx="28" cy="50" r="4"/><circle cx="58" cy="17" r="4"/></g>',
+  Wombat: '<g fill="#8d7768"><path d="M16 30Q12 8 24 8q10 0 14 12zM84 30Q88 8 76 8q-10 0-14 12z"/><rect x="8" y="14" width="84" height="62" rx="30"/></g><ellipse cx="50" cy="48" rx="17" ry="12" fill="#1c2b63"/><ellipse cx="45" cy="43" rx="5" ry="3" fill="#6d7ab0"/><g fill="#1c2b63"><circle cx="26" cy="38" r="4.5"/><circle cx="74" cy="38" r="4.5"/></g><path d="M50 60v5m-9 0q9 6 18 0" fill="none" stroke="#1c2b63" stroke-width="3" stroke-linecap="round"/>' };
+for (const [box, form] of [['makeCards', 'makeForm'], ['readCards', 'readForm']]) $(box).append(...Object.entries(CARDS).map(([name, art], i) => {
+  const b = nth(el('button', null, 'card'), i + 4); b.style.setProperty('--tilt', [-5, 3, -2, 6][i] + 'deg');
+  b.innerHTML = `<svg viewBox="0 0 100 80" aria-hidden="true">${art}</svg>${name}`; b.onclick = () => { $(form).topic.value = name; $(form).requestSubmit(); }; return b;
+}));
+pop(document.querySelector('h1'), document.querySelector('h1').textContent);
 
 // The source paragraph with the proving words marked
 function passage(e) {
@@ -208,7 +291,7 @@ $('makeForm').addEventListener('submit', async ev => {
   if (!topic) return;
   $('bench').append($('proof')); chosen = null; $('bench').hidden = true; go.disabled = true;
   const tick = () => says.textContent = `Reading about ${topic}, writing facts, then checking each one. ${Math.round((Date.now() - t) / 1000)} seconds so far, usually about 20.`;
-  tick(); const timer = setInterval(tick, 1000);
+  tick(); const timer = setInterval(tick, 1000); mood('work');
   try {
     const { body: r } = await post('/api/generate', { topic });
     if (r.status !== 'ok') { says.textContent = 'Wikipedia has no page for that, so there is nothing to check facts against. Try another name for it.'; return; }
@@ -216,19 +299,18 @@ $('makeForm').addEventListener('submit', async ev => {
     says.textContent = '';
     $('sum').textContent = kept.length ? `${kept.length} ${kept.length === 1 ? 'fact' : 'facts'} about ${r.page.title}` : `No good facts about ${r.page.title}`;
     $('sub').textContent = `${r.candidates.length} written, ${out.length} turned away. The whole run cost $${r.usd.toFixed(4)}.` + (r.reused ? ' This is the saved result.' : '') + (r.other_meanings.length ? ` It can also mean ${r.other_meanings.join(' or ')}.` : '');
-    $('kept').replaceChildren(...kept.map(c => { const li = el('li'), b = el('button', c.fact, 'fact'); b.setAttribute('aria-expanded', 'false'); b.onclick = () => choose(b, c); li.append(b); return li; }));
+    $('kept').replaceChildren(...kept.map((c, i) => { const li = nth(el('li'), i), b = el('button', c.fact, 'fact'); b.setAttribute('aria-expanded', 'false'); b.onclick = () => choose(b, c); li.append(b); return li; }));
     $('out').replaceChildren(...out.map(c => { const li = el('li'); li.append(el('p', c.fact || '(empty)'), el('b', FAILED[c.rejected_for] + '. '), el('span', c.reason)); return li; }));
     $('away').hidden = !out.length; $('proof').hidden = true; $('bench').hidden = false; $('example').hidden = true;
-    if (kept.length) choose($('kept').querySelector('.fact'), kept[0]);
+    if (kept.length) { choose($('kept').querySelector('.fact'), kept[0]); yay(); }
     $('readForm').topic.value = topic;
-  } catch (err) { says.textContent = err.message; } finally { clearInterval(timer); go.disabled = false; }
+  } catch (err) { says.textContent = err.message; } finally { clearInterval(timer); go.disabled = false; if (pen.dataset.mood === 'work') mood(''); }
 });
-document.querySelectorAll('.tries .word').forEach(b => b.onclick = () => { $('makeForm').topic.value = b.textContent; $('makeForm').requestSubmit(); });
 
 // Read facts
 const COLOURS = ['#ffc4d6', '#a6e3c4', '#b9d2ff', '#ffcb8f'], form = $('readForm'); let turn = 0, now = null, pick = null;
-form.reader.value = store.get('reader') || `reader-${1000 + Math.floor(Math.random() * 9000)}`;
 async function tell() {
+  form.reader.value = form.reader.value.trim() || store.get('reader') || `reader-${1000 + Math.floor(Math.random() * 9000)}`;
   const f = new FormData(form), topic = f.get('topic').trim(); if (!topic || !form.reportValidity()) return;
   store.set('reader', f.get('reader')); if (pick && pick.topic !== topic) pick = null;
   const q = new URLSearchParams({ topic, reader: f.get('reader'), age: f.get('age'), safety: f.get('safety'), n: 1 }); if (pick) q.set('topic_id', pick.id);
@@ -238,7 +320,8 @@ async function tell() {
     if (now) { $('list').prepend(el('li', now.text)); $('told').hidden = false; }
     now = fact || null; $('how').hidden = true; $('howBtn').setAttribute('aria-expanded', 'false'); $('acts').hidden = !fact;
     one.className = fact ? 'one' : 'one quiet';
-    one.textContent = fact ? fact.text : { no_new_facts: `That is every fact we have for this reader. Try another topic, age or safety setting.`, preparing: `Nothing about ${topic} yet. We have started looking, so ask again in a minute.` }[r.status] || 'Pick the meaning you want.';
+    window.speechSynthesis?.cancel(); if (fact) yay(); else mood('');
+    pop(one, fact ? fact.text : { no_new_facts: `That is every fact we have for this reader. Try another topic, age or safety setting.`, preparing: `Nothing about ${topic} yet. We have started looking, so ask again in a minute.` }[r.status] || 'Pick the meaning you want.');
     if (fact) document.documentElement.style.setProperty('--stage', COLOURS[turn++ % COLOURS.length]);
     note.textContent = r.topic ? `${r.topic.title}, found in ${Math.max(1, Math.round(ms))} ms. ` : '';
     if ((r.other_meanings || []).length) { note.append('Or did you mean '); r.other_meanings.forEach((m, i) => { const b = el('button', m.title, 'word'); b.onclick = () => { pick = { topic, id: m.id }; tell(); }; note.append(i ? ' or ' : '', b); }); note.append('?'); }
@@ -246,6 +329,8 @@ async function tell() {
 }
 form.addEventListener('submit', e => { e.preventDefault(); tell(); });
 $('next').onclick = tell;
+$('sayBtn').hidden = !window.speechSynthesis;
+$('sayBtn').onclick = () => { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(now.text), { lang: 'en', rate: .9 })); };
 $('howBtn').onclick = async () => {
   const how = $('how'), open = how.hidden, fact = now;
   if (open) { try { const { body: a } = await call(`/api/facts/${fact.id}/audit`); if (fact !== now) return; proof(how, a.evidence, a.checks, a.cost_usd, a.evidence.models); } catch (err) { $('note').textContent = err.message; return; } }
@@ -262,7 +347,7 @@ $('pullForm').addEventListener('submit', async e => {
 });
 
 function view() {
-  const reading = location.hash === '#read'; $('read').hidden = !reading; $('make').hidden = reading; document.body.classList.toggle('reading', reading);
+  const reading = location.hash === '#read'; $('read').hidden = !reading; $('make').hidden = reading; (reading ? $('stage') : document.querySelector('.ask')).append(pen); document.body.classList.toggle('reading', reading);
   document.querySelectorAll('.top nav a').forEach(a => a.hash === (reading ? '#read' : '#make') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
 addEventListener('hashchange', () => { view(); scrollTo(0, 0); }); view();
