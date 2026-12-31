@@ -1,13 +1,15 @@
 # Verified fun facts
 
+Live: https://funfacts-alpha.vercel.app
+
 Takes a topic and returns short facts for readers aged 6 to 12, each with the evidence behind it, and serves them from a catalogue.
 
 The [design note](docs/design-note.pdf) covers the design, trade-offs, benchmark, evaluation, running cost and known failures. [samples/facts.jsonl](samples/facts.jsonl) has ten topics of output, one candidate per line, kept and rejected. [docs/demo.mp4](docs/demo.mp4) shows it running, in 2 minutes 14 seconds.
 
 | Measured | Result |
 |---|---|
-| Kept facts that are true and safe | 99%, 80 of 81 (95% interval 93 to 100%) |
-| Good facts that were kept | 78%, 80 of 102 (69 to 85%) |
+| Kept facts that are true and safe | 99%, 84 of 85 (95% interval 94 to 100%), checked by a model from another maker |
+| Good facts that were kept | 79%, 84 of 106 (71 to 86%) |
 | Cost per 1,000 kept facts | $0.17 at published prices (the runs used free tiers) |
 | Fetch latency | Median 3 ms at 500 and 1,000 a second. The 50 ms target at 2,000 a second is **not met** on one laptop |
 
@@ -79,4 +81,4 @@ Each script says how it works at the top. Results are saved in `eval/`, so `--re
 
 ## Built with
 
-Python, FastAPI, asyncpg, Postgres 17 with pgvector, k6, Docker, Wikipedia, Google Gemini and Gemma models. Claude Code (Claude Opus 5.6) was used to write the code and tests.
+Python, FastAPI, asyncpg, Postgres 17 with pgvector, k6, Docker, Wikipedia, Google Gemini and Gemma models, NVIDIA Nemotron through OpenRouter, Vercel, Neon. The typeface is Andika by SIL (Open Font License). Claude Code (Claude Opus 5.6) was used to write the code and tests.

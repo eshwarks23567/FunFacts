@@ -238,7 +238,7 @@ async function tell() {
     if (now) { $('list').prepend(el('li', now.text)); $('told').hidden = false; }
     now = fact || null; $('how').hidden = true; $('howBtn').setAttribute('aria-expanded', 'false'); $('acts').hidden = !fact;
     one.className = fact ? 'one' : 'one quiet';
-    one.textContent = fact ? fact.text : { no_new_facts: `That is every fact we have for this reader. Try another topic, age or safety setting.`, preparing: `Nothing about ${topic} yet. We have started looking, so ask again in half a minute.` }[r.status] || 'Pick the meaning you want.';
+    one.textContent = fact ? fact.text : { no_new_facts: `That is every fact we have for this reader. Try another topic, age or safety setting.`, preparing: `Nothing about ${topic} yet. We have started looking, so ask again in a minute.` }[r.status] || 'Pick the meaning you want.';
     if (fact) document.documentElement.style.setProperty('--stage', COLOURS[turn++ % COLOURS.length]);
     note.textContent = r.topic ? `${r.topic.title}, found in ${Math.max(1, Math.round(ms))} ms. ` : '';
     if ((r.other_meanings || []).length) { note.append('Or did you mean '); r.other_meanings.forEach((m, i) => { const b = el('button', m.title, 'word'); b.onclick = () => { pick = { topic, id: m.id }; tell(); }; note.append(i ? ' or ' : '', b); }); note.append('?'); }

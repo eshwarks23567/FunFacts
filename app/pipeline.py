@@ -188,6 +188,21 @@ class OverLimit(RuntimeError):
     pass
 
 
+POLL = 1.5
+
+
+async def _wait_for(db, rid: int) -> dict:
+    """Another server is already on this page. Share its result instead of paying twice."""
+    for _ in range(80):
+        row = await db.fetchrow("select result, models from runs where id = $1", rid)
+        if row["result"]:
+            return json.loads(row["result"]) | {"reused": True}
+        if row["models"] == "failed":
+            break
+        await asyncio.sleep(POLL)
+    raise llm.ModelError("the run already under way did not finish")
+
+
 async def generate(db, http, topic: str, daily_cap: int) -> dict:
     """What the API calls: reuse a run on the same page, or run, store and remember it."""
     pages = await wiki.lookup(http, topic)
@@ -200,18 +215,26 @@ async def generate(db, http, topic: str, daily_cap: int) -> dict:
         return json.loads(old) | {"reused": True}
     async with db.acquire() as c, c.transaction():
         await c.execute("select pg_advisory_xact_lock(42)")  # count and claim together, so a burst cannot pass the cap
-        if await c.fetchval("select count(*) from runs where at > now() - interval '1 day'") >= daily_cap:
+        busy = await c.fetchval("""select id from runs where qid = $1 and revision = $2 and models <> 'failed'
+            and at > now() - interval '3 minutes' order by id desc limit 1""", pages[0]["qid"], pages[0]["revision"])
+        if not busy and await c.fetchval("select count(*) from runs where at > now() - interval '1 day'") >= daily_cap:
             raise OverLimit
-        rid = await c.fetchval("insert into runs (qid, revision, models) values ($1, $2, $3) returning id",
-                               pages[0]["qid"], pages[0]["revision"], f"{DRAFTER} + {JUDGE}")
+        rid = busy or await c.fetchval("insert into runs (qid, revision, models) values ($1, $2, $3) returning id",
+                                       pages[0]["qid"], pages[0]["revision"], f"{DRAFTER} + {JUDGE}")
+    if busy:
+        return await _wait_for(db, busy)
     try:
-        result = await asyncio.wait_for(run(http, topic, page=pages[0]), 60)
-    except (llm.ModelError, TimeoutError) as e:
-        print("using the fallback drafter:", repr(e)[:200], flush=True)
-        result = await run(http, topic, FALLBACK, page=pages[0])
-        await db.execute("update runs set models = $2 where id = $1", rid, f"{FALLBACK} + {JUDGE}")
-    result["_pages"], result["other_meanings"] = pages, [p["title"] for p in pages[1:]]
-    result = await store(db, result)
+        try:
+            result = await asyncio.wait_for(run(http, topic, page=pages[0]), 60)
+        except (llm.ModelError, TimeoutError) as e:
+            print("using the fallback drafter:", repr(e)[:200], flush=True)
+            result = await run(http, topic, FALLBACK, page=pages[0])
+            await db.execute("update runs set models = $2 where id = $1", rid, f"{FALLBACK} + {JUDGE}")
+        result["_pages"], result["other_meanings"] = pages, [p["title"] for p in pages[1:]]
+        result = await store(db, result)
+    except Exception:
+        await db.execute("update runs set models = 'failed' where id = $1", rid)  # so the next request may try at once
+        raise
     await db.execute("update runs set result = $2::text::jsonb where id = $1", rid, json.dumps(result))
     await db.execute("update wanted_topics set status = 'done' where name = $1", (catalogue.spellings(topic) or [""])[0])
     return result

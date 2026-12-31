@@ -4,7 +4,7 @@ import json
 
 import asyncpg
 
-from app import catalogue as c
+from app import catalogue as c, llm, pipeline
 
 BASE = "postgresql://postgres:local@127.0.0.1:5433/"
 
@@ -81,6 +81,29 @@ async def main():
     assert (await ask("mercury", topic_id=octo))["status"] == "unknown_meaning"
     assert (await ask("zebra"))["status"] == (await ask("Zebra"))["status"] == "preparing"
     assert await db.fetchval("select asked from wanted_topics where name = 'zebra'") == 2
+
+    # Two servers asked for one new page: one run, both get its result. A failed run frees the page at once.
+    page = {"qid": "Q1", "title": "Quokka", "description": "", "views": 1, "aliases": [], "revision": 5}
+    calls, broken = [], False
+
+    async def lookup(http, topic):
+        return [dict(page)]
+
+    async def run(http, topic, *a, **kw):
+        calls.append(topic)
+        await asyncio.sleep(.3)
+        if broken:
+            raise llm.ModelError("down")
+        return {"topic": topic, "candidates": [], "steps": {}, "usd": 0.0}
+
+    pipeline.wiki.lookup, pipeline.run, pipeline.POLL = lookup, run, .05
+    both = await asyncio.gather(*[pipeline.generate(db, None, "quokka", 9) for _ in range(2)])
+    assert len(calls) == 1 and sorted(r.get("reused", False) for r in both) == [False, True]
+    page["revision"], broken = 6, True
+    both = await asyncio.gather(*[pipeline.generate(db, None, "quokka", 9) for _ in range(2)], return_exceptions=True)
+    assert all(isinstance(r, llm.ModelError) for r in both) and len(calls) == 3  # one run and its fallback
+    broken = False
+    assert (await pipeline.generate(db, None, "quokka", 9))["topic"] == "quokka" and len(calls) == 4
     await db.close()
     print("catalogue: all checks passed")
 

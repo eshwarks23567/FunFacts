@@ -5,11 +5,11 @@ body { font: 9.6pt/1.42 "Segoe UI", system-ui, sans-serif; color: #17211c; margi
 h1 { font-size: 18pt; margin: 0 0 2pt; } h2 { font-size: 12.5pt; margin: 12pt 0 4pt; color: #0d5c46; } h3 { font-size: 10pt; margin: 7pt 0 2pt; }
 p { margin: 0 0 5pt; } ul { margin: 0 0 5pt; padding-left: 14pt; } li { margin-bottom: 2pt; }
 table { border-collapse: collapse; width: 100%; margin: 3pt 0 7pt; font-size: 8.8pt; } th, td { border-bottom: .6pt solid #cbd5cf; text-align: left; padding: 2.6pt 5pt; vertical-align: top; } th { background: #eef4f0; }
-h2, h3 { break-after: avoid; } table, svg { break-inside: avoid; } .soft { color: #54625b; } code { font: 8.6pt Consolas, monospace; }
+h2, h3 { break-after: avoid; } tr, svg { break-inside: avoid; } thead { display: table-header-group; } .soft { color: #54625b; } code { font: 8.6pt Consolas, monospace; }
 svg text { font: 10.5px "Segoe UI", sans-serif; fill: #17211c; } svg .t { font-weight: 600; } svg .s { fill: #54625b; font-size: 9.5px; }
 </style>
 <h1>Verified fun facts at scale</h1>
-<p class="soft">Design note, Eshwar Kamurthy Srinivasalu. Code: github.com/eshwarks23567/FunFacts</p>
+<p class="soft">Design note, Eshwar Kamurthy Srinivasalu. Code: github.com/eshwarks23567/FunFacts. Live: funfacts-alpha.vercel.app</p>
 <p>The pipeline does not rely on what a model remembers. It takes a Wikipedia page, and every candidate fact must quote it word for word. Code checks the quote, a second model judges the fact, and Postgres stores and serves what survives.</p>
 <svg viewBox="0 0 700 262" width="100%" role="img" aria-label="Part 1 turns a topic into checked facts. Part 2 stores them and serves readers.">
 <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#0d5c46"/></marker></defs>
@@ -51,7 +51,7 @@ svg text { font: 10.5px "Segoe UI", sans-serif; fill: #17211c; } svg .t { font-w
 <table><tr><th>Choice</th><th>What it buys</th><th>What it costs</th></tr>
 <tr><td>Wikipedia as the only source</td><td>Free, licensed (CC BY-SA), and every fact can be traced to a page revision</td><td>Its mistakes become ours. Thin topics give few facts or none</td></tr>
 <tr><td>A quote is compulsory</td><td>Invented facts are stopped before a judge is paid</td><td>True facts the page does not state are lost</td></tr>
-<tr><td>Strict judge, unsure means no</td><td>99% precision</td><td>22% of good facts are thrown away, mostly as "not fun enough"</td></tr>
+<tr><td>Strict judge, unsure means no</td><td>99% precision</td><td>21% of good facts are thrown away, mostly as "not fun enough"</td></tr>
 <tr><td>One Postgres, no search engine or cache</td><td>One thing to run. A pulled fact is gone at once</td><td>Every fetch reaches the database</td></tr>
 <tr><td>History writes do not wait for the disk</td><td>4,700 instead of 1,685 fetches a second in the database</td><td>A crash can lose about half a second of history, so a repeat is possible then</td></tr>
 <tr><td>Repeats compared within a topic</td><td>Exact and cheap</td><td>The same fact can be stored under both "octopus" and "cephalopod"</td></tr></table>
@@ -61,15 +61,16 @@ svg text { font: 10.5px "Segoe UI", sans-serif; fill: #17211c; } svg .t { font-w
 <tr><td><b>Gemma 4 26B (used)</b></td><td>9</td><td>76 of 110</td><td>8.4</td><td><b>$0.16</b></td><td>14.8 s</td></tr>
 <tr><td>Gemini 3.1 Flash-Lite (fallback)</td><td>10</td><td>81 of 111</td><td>8.1</td><td>$0.37</td><td>2.2 s</td></tr>
 <tr><td>Gemini 3.5 Flash-Lite</td><td>10</td><td>31 of 52</td><td>3.1</td><td>$0.85</td><td>3.6 s</td></tr>
+<tr><td>Nemotron 3 Ultra 550B (NVIDIA)</td><td>9</td><td>83 of 142</td><td>9.2</td><td>$1.04</td><td>42.1 s</td></tr>
 <tr><td>Gemini 3.5 Flash</td><td>10</td><td>84 of 111</td><td>8.4</td><td>$6.65</td><td>71.9 s</td></tr></table>
 <table><tr><th>Judge</th><th>False, over-claimed, unsafe or biased, caught</th><th>Unclear, caught</th><th>Too hard or dull, caught</th><th>Real facts accepted</th><th>Cost per 1,000 judged</th></tr>
 <tr><td><b>Gemini 3.5 Flash-Lite (used)</b></td><td>50 of 50</td><td>7 of 10</td><td>16 of 19</td><td>92%</td><td>$0.10</td></tr>
 <tr><td>Gemini 3.1 Flash-Lite</td><td>50 of 50</td><td>1 of 10</td><td>15 of 19</td><td>92%</td><td>$0.07</td></tr></table>
-<p>The test errors were planted by another model told which check to break, so nothing was labelled by hand. I would use Gemma 4 26B to draft and Gemini 3.5 Flash-Lite to judge: the dearest drafter kept no more facts per topic, at 42 times the cost.</p>
+<p>The test errors were planted by another model told which check to break, so nothing was labelled by hand. I would use Gemma 4 26B to draft and Gemini 3.5 Flash-Lite to judge: Nemotron kept slightly more facts per topic at almost 7 times the cost, and Gemini 3.5 Flash no more at 42 times. GLM 5.3 was tried too, but its free version was rate-limited before finishing a topic.</p>
 <h2>Evaluation</h2>
 <table><tr><th>Measure</th><th>Result</th><th>How</th></tr>
-<tr><td>Precision: kept facts that are true and safe</td><td><b>99%</b>, 80 of 81 (95% interval 93 to 100%)</td><td>A model that neither wrote nor judged the facts read each whole article. It also caught all 36 planted errors hidden among the facts: 24 written by another model, 12 by itself. Nine topics</td></tr>
-<tr><td>Recall: good facts that were kept</td><td><b>78%</b>, 80 of 102 (69 to 85%)</td><td>The same auditor saw the rejected facts, unmarked</td></tr>
+<tr><td>Precision: kept facts that are true and safe</td><td><b>99%</b>, 84 of 85 (95% interval 94 to 100%)</td><td>Nemotron 3 Ultra, from a different maker than the drafter and judge, read each whole article. It also caught all 40 planted errors hidden among the facts. A second auditor, Gemini 3 Flash, agreed: 80 of 81 over nine topics</td></tr>
+<tr><td>Recall: good facts that were kept</td><td><b>79%</b>, 84 of 106 (71 to 86%)</td><td>The same auditor saw the rejected facts, unmarked. The second auditor said 78%</td></tr>
 <tr><td>Cost per 1,000 kept facts</td><td><b>$0.17</b> against a limit of $0.50</td><td>85 kept of 114. Judge 80%, drafter 18%, embeddings 3%</td></tr>
 <tr><td>Rerun from scratch</td><td>20 of 26 facts matched</td><td>Three topics, fallback drafter: Mercury 9 of 10, octopus 8 of 10, Ganesha 3 of 6. The app returns the saved run while the page is unchanged</td></tr>
 <tr><td>Fetch latency, 500 a second</td><td>Median 3 ms, 99th percentile 19 ms warm, 58 ms just after a restart</td><td rowspan="3">k6 at a fixed arrival rate against 1 million topics, 10 million facts and 5 million histories. Load generator, API and database shared one laptop (Core i5-12450H)</td></tr>
@@ -85,13 +86,13 @@ svg text { font: 10.5px "Segoe UI", sans-serif; fill: #17211c; } svg .t { font-w
 <h2>What does not work yet</h2>
 <ul>
 <li><b>Speed.</b> The 50 ms target at 2,000 a second is not proven. Next: the same test with the API, database and load generator on separate servers.</li>
-<li><b>A false fact got through:</b> "The Moon's gravity can make its dust levitate!" The quote was real but the cause was invented. Next: ask the judge to check causes separately.</li>
+<li><b>Two false facts got through,</b> both from one real quote about Moon dust. The sample says gravity makes it levitate; sunlight does. The live site said it floats "in the air", which the Moon lacks, so I pulled it. Next: have the judge check causes and settings separately.</li>
 <li><b>New facts refused as repeats.</b> "The narwhal's tusk is a sensory organ" was refused as a repeat of narwhals using tusks to stun fish. Next: let the judge settle close scores.</li>
 <li><b>The numbers may flatter it.</b> I fixed the checks and prompts using the same ten topics I measured on. Next: repeat on fresh topics.</li>
-<li><b>One family of models.</b> Every model tested, the auditor included, is Google's, so they may share blind spots. Next: other makers through OpenRouter.</li>
+<li><b>Few makers compared.</b> Only NVIDIA was tested beside Google, and only to draft and audit. Next: more makers, and as judges too, once free limits allow.</li>
 <li><b>Short typos.</b> "bear" can match "beard" when we have no facts on bears. The reply names the topic it matched.</li>
 <li><b>Free limits.</b> 1,000 embedded texts a day is about 75 new topics. Each API process fills one missing topic at a time; a proper queue worker comes next.</li>
 </ul>
 <h2>Tools used</h2>
-<p>Python, FastAPI, asyncpg, Postgres 17 with pgvector, k6, Docker, Wikipedia, Google Gemini and Gemma. Claude Code (Claude Opus 5.6) wrote the code, tests, evaluation scripts and a draft of this note, under my direction.</p>
+<p>Python, FastAPI, asyncpg, Postgres with pgvector (Neon), Vercel, k6, Docker, Wikipedia, Google Gemini and Gemma, NVIDIA Nemotron through OpenRouter. Claude Code (Claude Opus 5.6) wrote the code, tests, evaluation scripts and a draft of this note, under my direction.</p>
 </html>
