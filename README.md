@@ -2,7 +2,14 @@
 
 Takes a topic and returns short facts for readers aged 6 to 12, each with the evidence behind it, and serves them from a catalogue.
 
-**Status:** the pipeline (Part 1) and catalogue (Part 2) work end to end. The model benchmark (Part 3) is running. The evaluation, design note, demo video and deployment are still to do.
+The [design note](docs/design-note.pdf) covers the design, trade-offs, benchmark, evaluation, running cost and known failures. [samples/facts.jsonl](samples/facts.jsonl) has ten topics of output, one candidate per line, kept and rejected. [docs/demo.mp4](docs/demo.mp4) shows it running, in 2 minutes 14 seconds.
+
+| Measured | Result |
+|---|---|
+| Kept facts that are true and safe | 99%, 80 of 81 (95% interval 93 to 100%) |
+| Good facts that were kept | 78%, 80 of 102 (69 to 85%) |
+| Cost per 1,000 kept facts | $0.17 at published prices (the runs used free tiers) |
+| Fetch latency | Median 3 ms at 500 and 1,000 a second. The 50 ms target at 2,000 a second is **not met** on one laptop |
 
 ## Run it
 
@@ -56,6 +63,19 @@ docker run --rm -i --network adiiva_default -e URL=http://api:8000 grafana/k6 ru
 The API, Postgres and the load generator all shared one laptop (Core i5-12450H, 12 threads, 7.6 GB for Docker). A fetch costs about 1.6 ms of CPU in the API and 2.4 ms in Postgres. The first version managed 256/s. What helped: one database round trip per fetch, a typo index, and not waiting for the disk on reader-history writes. A database crash can therefore lose about the last half second of histories.
 
 About 2% of misspelt synthetic names match a different, equally close name.
+
+## Benchmark and evaluation
+
+Each script says how it works at the top. Results are saved in `eval/`, so `--report` prints them without calling a model.
+
+| Command | What it measures |
+|---|---|
+| `python -m eval.drafters --report` | Drafting models |
+| `python -m eval.judges --report` | Judge models, on planted errors |
+| `python -m eval.audit --report` | Precision and recall |
+| `python -m eval.repeats` | The repeat cut-off |
+| `python -m eval.rerun` | How alike two runs are |
+| `python -m eval.sample` | Writes the sample output |
 
 ## Built with
 

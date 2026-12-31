@@ -136,7 +136,9 @@ begin
       on conflict (reader_id, topic_id) do update set fact_ids = seen.fact_ids || excluded.fact_ids;
   end if;
   return json_build_object(
-    'status', case when cardinality(picked) > 0 then 'ok' else 'no_new_facts' end,
+    'status', case when cardinality(picked) > 0 then 'ok'
+                   when exists (select from facts f where f.topic_id = meanings[1]) then 'no_new_facts' else 'preparing' end,
+    'message', case when cardinality(picked) = 0 then 'Nothing new here right now.' end,
     'matched', name, 'topic', topics_json -> 0,
     'other_meanings', (select coalesce(json_agg(e.value), '[]') from json_array_elements(topics_json) with ordinality e(value, n) where e.n > 1),
     'facts', (select coalesce(json_agg(json_build_object('id', f.id, 'text', f.text, 'score', f.score, 'age_min', f.age_min,

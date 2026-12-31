@@ -76,7 +76,8 @@ async def main():
     # Ambiguity and unknown topics
     r = await ask("mercury")
     assert r["topic"]["id"] == planet and r["other_meanings"][0]["id"] == metal
-    assert (await ask("mercury", topic_id=metal))["topic"]["id"] == metal
+    r = await ask("mercury", topic_id=metal)
+    assert r["topic"]["id"] == metal and r["status"] == "preparing"  # known, but no facts yet
     assert (await ask("mercury", topic_id=octo))["status"] == "unknown_meaning"
     assert (await ask("zebra"))["status"] == (await ask("Zebra"))["status"] == "preparing"
     assert await db.fetchval("select asked from wanted_topics where name = 'zebra'") == 2

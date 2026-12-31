@@ -98,7 +98,7 @@ async function read(f) {
   if (pick && pick.word === f.get('topic')) q.set('topic_id', pick.id);
   const { body: r, ms } = await call('/api/facts?' + q); $('facts').replaceChildren();
   const says = $('readSays');
-  says.textContent = { ok: r.topic && `${r.topic.title}, in ${Math.round(ms)} ms.`, no_new_facts: `${f.get('reader')} has seen every fact we have for this.`, preparing: r.message, unknown_meaning: 'Please pick a meaning again.' }[r.status];
+  says.textContent = { ok: r.topic && `${r.topic.title}, in ${Math.round(ms)} ms.`, no_new_facts: `${f.get('reader')} has seen every fact we have for this.`, preparing: 'No facts about this yet. We are finding some now, so try again in half a minute.', unknown_meaning: 'Please pick a meaning again.' }[r.status];
   for (const m of r.other_meanings || []) { const b = el('button', `${m.title} instead`, 'plain'); b.type = 'button'; b.onclick = () => { pick = { word: f.get('topic'), id: m.id }; $('read').requestSubmit(); }; says.append(' ', b); }
   for (const x of r.facts) {
     const li = el('li'), d = details('Audit this fact', el('p', 'Loading...')); li.append(el('p', x.text), d);

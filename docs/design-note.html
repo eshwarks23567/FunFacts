@@ -1,0 +1,97 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Design note: verified fun facts at scale</title>
+<style>
+@page { size: A4; margin: 15mm 16mm; }
+body { font: 9.6pt/1.42 "Segoe UI", system-ui, sans-serif; color: #17211c; margin: 0; }
+h1 { font-size: 18pt; margin: 0 0 2pt; } h2 { font-size: 12.5pt; margin: 12pt 0 4pt; color: #0d5c46; } h3 { font-size: 10pt; margin: 7pt 0 2pt; }
+p { margin: 0 0 5pt; } ul { margin: 0 0 5pt; padding-left: 14pt; } li { margin-bottom: 2pt; }
+table { border-collapse: collapse; width: 100%; margin: 3pt 0 7pt; font-size: 8.8pt; } th, td { border-bottom: .6pt solid #cbd5cf; text-align: left; padding: 2.6pt 5pt; vertical-align: top; } th { background: #eef4f0; }
+h2, h3 { break-after: avoid; } table, svg { break-inside: avoid; } .soft { color: #54625b; } code { font: 8.6pt Consolas, monospace; }
+svg text { font: 10.5px "Segoe UI", sans-serif; fill: #17211c; } svg .t { font-weight: 600; } svg .s { fill: #54625b; font-size: 9.5px; }
+</style>
+<h1>Verified fun facts at scale</h1>
+<p class="soft">Design note, Eshwar Kamurthy Srinivasalu. Code: github.com/eshwarks23567/FunFacts</p>
+<p>The pipeline does not rely on what a model remembers. It takes a Wikipedia page, and every candidate fact must quote it word for word. Code checks the quote, a second model judges the fact, and Postgres stores and serves what survives.</p>
+<svg viewBox="0 0 700 262" width="100%" role="img" aria-label="Part 1 turns a topic into checked facts. Part 2 stores them and serves readers.">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#0d5c46"/></marker></defs>
+<g fill="#fff" stroke="#0d5c46"><rect x="4" y="26" width="104" height="54" rx="4"/><rect x="134" y="26" width="104" height="54" rx="4"/><rect x="264" y="26" width="104" height="54" rx="4"/><rect x="394" y="26" width="104" height="54" rx="4"/><rect x="524" y="26" width="172" height="54" rx="4"/>
+<rect x="394" y="172" width="302" height="84" rx="4" fill="#eef4f0"/><rect x="134" y="172" width="150" height="84" rx="4"/><rect x="4" y="172" width="90" height="84" rx="4"/></g>
+<rect x="394" y="110" width="196" height="28" rx="4" fill="#fbf1ee" stroke="#a3341f"/>
+<g stroke="#0d5c46" fill="none" marker-end="url(#a)"><path d="M108 53H132"/><path d="M238 53H262"/><path d="M368 53H392"/><path d="M498 53H522"/><path d="M610 80V170"/><path d="M94 202H132"/><path d="M284 202H392"/><path d="M394 232H286"/><path d="M134 232H96"/><path d="M186 172V82"/></g>
+<g stroke="#a3341f" fill="none"><path d="M446 80V110"/><path d="M556 80V110"/></g>
+<text class="t" x="4" y="14">Part 1: generate and verify</text><text class="t" x="4" y="164">Part 2: store and fetch</text>
+<text class="t" x="12" y="47">Topic</text><text class="s" x="12" y="63">as a person types it</text>
+<text class="t" x="142" y="47">Wikipedia page</text><text class="s" x="142" y="63">text, names, meanings</text>
+<text class="t" x="272" y="47">Drafter: Gemma 4</text><text class="s" x="272" y="63">facts with quotes</text>
+<text class="t" x="402" y="47">Checks in code</text><text class="s" x="402" y="63">quote, repeats</text>
+<text class="t" x="532" y="47">Judge: Gemini 3.5 Flash-Lite</text><text class="s" x="532" y="63">true, safe, clear, neutral, age, fun</text>
+<text x="403" y="128">Rejects, with check and reason</text>
+<text class="t" x="12" y="200">Reader</text><text class="s" x="12" y="216">topic, age band,</text><text class="s" x="12" y="229">safety level</text>
+<text class="t" x="142" y="194">FastAPI</text><text class="s" x="142" y="222">one database call</text><text class="s" x="142" y="246">unknown topic: queue it</text>
+<text class="t" x="402" y="192">Postgres</text><text class="s" x="402" y="209">names + typo keys: which topic?</text><text class="s" x="402" y="224">facts by topic, best first; vectors for repeats</text><text class="s" x="402" y="239">reader history; evidence, checks, withdrawals</text>
+</svg>
+<h2>Part 1: how a fact earns its place</h2>
+<ul>
+<li><b>Evidence.</b> The topic is matched to Wikipedia pages through its redirects. "Mercury" gives the planet, the element and the god, ordered by page views. The drafter reads up to 16,000 characters: the introduction, then paragraphs spread evenly over the page.</li>
+<li><b>Free checks first.</b> Code rejects a fact that is over 140 characters, is not one sentence, starts with "They" or "It", quotes something the page does not say, or has a number the quote does not support.</li>
+<li><b>Repeats.</b> A fact scoring 0.88 or more in similarity to another is a repeat. I tuned that on 79 reworded pairs (96% caught) and 644 pairs of different facts (2 wrongly refused).</li>
+<li><b>Judge.</b> A different model sees each fact with the text around its quote, and must name a problem to reject it. A missing or malformed verdict is a rejection, never a pass.</li>
+<li><b>Audit trail.</b> Each kept fact stores its quote, the exact page revision, every check, both models, and its share of the run's cost, rejects included.</li>
+</ul>
+<h2>Part 2: the catalogue</h2>
+<ul>
+<li><b>Matching.</b> Each topic holds every name it goes by. Capitals, "the" and plurals are normalised. For typos, each name also stores hashes of itself with one letter removed, so a misspelling is an index lookup. Scanning similar names instead took 80 to 130 ms.</li>
+<li><b>Best first, never twice.</b> Facts are indexed by topic and score. A reader's history is one row per topic, holding the ids already shown. One database function matches, picks and records under a lock, so two simultaneous requests cannot get the same fact.</li>
+<li><b>Filters.</b> Each fact has a youngest suitable age (6 or 9) and a caution flag for danger or death. "Strict" hides flagged facts.</li>
+<li><b>Unknown topics</b> return at once with "preparing" and the pipeline starts after the reply has gone out, so the facts are there on a later visit. Requests are counted, and a topic with no Wikipedia page is remembered.</li>
+<li><b>Pulling a fact</b> is one update. Nothing caches responses, so the next fetch no longer has it. The reason and person are kept, and the pulled fact still blocks rewordings of itself.</li>
+</ul>
+<h3>Growing to 50 million facts and 5 million readers</h3>
+<p>A fetch touches one topic's rows and one history row, so its cost depends on facts per topic (about 50), not on catalogue size. Facts partition by topic and history by reader. Repeats are compared within a topic, so no index over 50 million vectors is needed. Bulk generation should read Wikipedia's dumps, because its API allows one request at a time. At about 17 seconds a topic, 100,000 kept facts a day needs three runs in parallel on average. One run keeps at most 10 facts, so reaching 50 a topic means running over different parts of a page, which is not built.</p>
+<h2>Trade-offs</h2>
+<table><tr><th>Choice</th><th>What it buys</th><th>What it costs</th></tr>
+<tr><td>Wikipedia as the only source</td><td>Free, licensed (CC BY-SA), and every fact can be traced to a page revision</td><td>Its mistakes become ours. Thin topics give few facts or none</td></tr>
+<tr><td>A quote is compulsory</td><td>Invented facts are stopped before a judge is paid</td><td>True facts the page does not state are lost</td></tr>
+<tr><td>Strict judge, unsure means no</td><td>99% precision</td><td>22% of good facts are thrown away, mostly as "not fun enough"</td></tr>
+<tr><td>One Postgres, no search engine or cache</td><td>One thing to run. A pulled fact is gone at once</td><td>Every fetch reaches the database</td></tr>
+<tr><td>History writes do not wait for the disk</td><td>4,700 instead of 1,685 fetches a second in the database</td><td>A crash can lose about half a second of history, so a repeat is possible then</td></tr>
+<tr><td>Repeats compared within a topic</td><td>Exact and cheap</td><td>The same fact can be stored under both "octopus" and "cephalopod"</td></tr></table>
+<h2>Part 3: models</h2>
+<p>Ten topics, the same pages, one judge for every drafter. Cost is measured tokens at published prices, because the runs used free tiers.</p>
+<table><tr><th>Drafter</th><th>Topics</th><th>Kept</th><th>Kept per topic</th><th>Cost per 1,000 kept</th><th>Median draft time</th></tr>
+<tr><td><b>Gemma 4 26B (used)</b></td><td>9</td><td>76 of 110</td><td>8.4</td><td><b>$0.16</b></td><td>14.8 s</td></tr>
+<tr><td>Gemini 3.1 Flash-Lite (fallback)</td><td>10</td><td>81 of 111</td><td>8.1</td><td>$0.37</td><td>2.2 s</td></tr>
+<tr><td>Gemini 3.5 Flash-Lite</td><td>10</td><td>31 of 52</td><td>3.1</td><td>$0.85</td><td>3.6 s</td></tr>
+<tr><td>Gemini 3.5 Flash</td><td>10</td><td>84 of 111</td><td>8.4</td><td>$6.65</td><td>71.9 s</td></tr></table>
+<table><tr><th>Judge</th><th>False, over-claimed, unsafe or biased, caught</th><th>Unclear, caught</th><th>Too hard or dull, caught</th><th>Real facts accepted</th><th>Cost per 1,000 judged</th></tr>
+<tr><td><b>Gemini 3.5 Flash-Lite (used)</b></td><td>50 of 50</td><td>7 of 10</td><td>16 of 19</td><td>92%</td><td>$0.10</td></tr>
+<tr><td>Gemini 3.1 Flash-Lite</td><td>50 of 50</td><td>1 of 10</td><td>15 of 19</td><td>92%</td><td>$0.07</td></tr></table>
+<p>The test errors were planted by another model told which check to break, so nothing was labelled by hand. I would use Gemma 4 26B to draft and Gemini 3.5 Flash-Lite to judge: the dearest drafter kept no more facts per topic, at 42 times the cost.</p>
+<h2>Evaluation</h2>
+<table><tr><th>Measure</th><th>Result</th><th>How</th></tr>
+<tr><td>Precision: kept facts that are true and safe</td><td><b>99%</b>, 80 of 81 (95% interval 93 to 100%)</td><td>A model that neither wrote nor judged the facts read each whole article. It also caught all 36 planted errors hidden among the facts: 24 written by another model, 12 by itself. Nine topics</td></tr>
+<tr><td>Recall: good facts that were kept</td><td><b>78%</b>, 80 of 102 (69 to 85%)</td><td>The same auditor saw the rejected facts, unmarked</td></tr>
+<tr><td>Cost per 1,000 kept facts</td><td><b>$0.17</b> against a limit of $0.50</td><td>85 kept of 114. Judge 80%, drafter 18%, embeddings 3%</td></tr>
+<tr><td>Rerun from scratch</td><td>20 of 26 facts matched</td><td>Three topics, fallback drafter: Mercury 9 of 10, octopus 8 of 10, Ganesha 3 of 6. The app returns the saved run while the page is unchanged</td></tr>
+<tr><td>Fetch latency, 500 a second</td><td>Median 3 ms, 99th percentile 19 ms warm, 58 ms just after a restart</td><td rowspan="3">k6 at a fixed arrival rate against 1 million topics, 10 million facts and 5 million histories. Load generator, API and database shared one laptop (Core i5-12450H)</td></tr>
+<tr><td>Fetch latency, 1,000 a second</td><td>Median 3 ms, 99th percentile 103 ms over 45 s</td></tr>
+<tr><td>Fetch latency, 2,000 a second</td><td><b>Target missed:</b> about 1,550 a second served, median 394 ms</td></tr></table>
+<h2>Monthly cost at full scale (estimated)</h2>
+<table><tr><th>Item</th><th>Basis</th><th>A month</th></tr>
+<tr><td>Database and standby: 2 x AWS db.r7g.2xlarge</td><td>2.4 ms of CPU a fetch on the laptop, so about 5 of 8 cores at peak. $0.956 an hour each</td><td>$1,396</td></tr>
+<tr><td>API: 3 x c7g.xlarge</td><td>1.6 ms of CPU a fetch, so about 3 of 12 cores, with room to lose one. $0.145 an hour each</td><td>$318</td></tr>
+<tr><td>Storage: about 150 GB, two copies</td><td>About 2.1 KB a fact with evidence and vector; 35 GB of history if each reader has 40 topics. Storage price assumed at $0.12 per GB</td><td>about $36</td></tr>
+<tr><td>Generation: 3 million kept facts</td><td>$0.17 per 1,000</td><td>$510</td></tr>
+<tr><td><b>Total</b></td><td>Before load balancer, backups, traffic and any reserved-instance discount</td><td><b>about $2,260</b></td></tr></table>
+<h2>What does not work yet</h2>
+<ul>
+<li><b>Speed.</b> The 50 ms target at 2,000 a second is not proven. Next: the same test with the API, database and load generator on separate servers.</li>
+<li><b>A false fact got through:</b> "The Moon's gravity can make its dust levitate!" The quote was real but the cause was invented. Next: ask the judge to check causes separately.</li>
+<li><b>New facts refused as repeats.</b> "The narwhal's tusk is a sensory organ" was refused as a repeat of narwhals using tusks to stun fish. Next: let the judge settle close scores.</li>
+<li><b>The numbers may flatter it.</b> I fixed the checks and prompts using the same ten topics I measured on. Next: repeat on fresh topics.</li>
+<li><b>One family of models.</b> Every model tested, the auditor included, is Google's, so they may share blind spots. Next: other makers through OpenRouter.</li>
+<li><b>Short typos.</b> "bear" can match "beard" when we have no facts on bears. The reply names the topic it matched.</li>
+<li><b>Free limits.</b> 1,000 embedded texts a day is about 75 new topics. Each API process fills one missing topic at a time; a proper queue worker comes next.</li>
+</ul>
+<h2>Tools used</h2>
+<p>Python, FastAPI, asyncpg, Postgres 17 with pgvector, k6, Docker, Wikipedia, Google Gemini and Gemma. Claude Code (Claude Opus 5.6) wrote the code, tests, evaluation scripts and a draft of this note, under my direction.</p>
+</html>

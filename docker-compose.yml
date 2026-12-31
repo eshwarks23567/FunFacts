@@ -13,7 +13,7 @@ services:
     volumes: [".:/srv:ro"]
     environment:
       DATABASE_URL: postgresql://postgres:local@db:5432/facts
-      ADMIN_TOKEN: local-admin
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-local-admin}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       WIKI_CONTACT: ${WIKI_CONTACT:-}
