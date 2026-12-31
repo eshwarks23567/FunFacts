@@ -5,7 +5,9 @@ Run one topic: python -m app.pipeline octopus"""
 import asyncio
 import json
 import os
+import re
 import sys
+from urllib.parse import unquote
 
 import httpx
 
@@ -273,6 +275,59 @@ async def generate(db, http, topic: str, daily_cap: int) -> dict:
     await db.execute("update runs set result = $2::text::jsonb where id = $1", rid, json.dumps(result))
     await db.execute("update wanted_topics set status = 'done' where name = $1", (catalogue.spellings(topic) or [""])[0])
     return result
+
+
+WIKI_LINK = re.compile(r"https?://en\.(?:m\.)?wikipedia\.org/wiki/([^?#\s]+)")
+
+
+class BadSource(RuntimeError):
+    pass
+
+
+async def submit(db, http, fact: str, source: str, quote: str, daily_cap: int) -> dict:
+    """A reader's own fact and its proof go through the same checks as ours. Passing means waiting for a grown-up."""
+    # Only Wikipedia: anyone can put up a page that "proves" anything, and fetching any address given would be unsafe
+    if not (link := WIKI_LINK.match(source.strip())):
+        raise BadSource("The link must be a page on en.wikipedia.org.")
+    async with db.acquire() as c, c.transaction():
+        await c.execute("select pg_advisory_xact_lock(43)")
+        if await c.fetchval("select count(*) from submissions where at > now() - interval '1 day'") >= daily_cap:
+            raise OverLimit
+        sid = await c.fetchval("insert into submissions (fact) values ($1) returning id", fact)
+    pages = await wiki.lookup(http, unquote(link[1]).replace("_", " "))
+    if not pages:
+        await db.execute("update submissions set status = 'refused' where id = $1", sid)
+        raise BadSource("Wikipedia has no page at that link.")
+    page = next((p for p in pages if gates.find_quote(quote, p["text"])), pages[0])
+    tid = await db.fetchval("select id from topics where qid = $1", page["qid"])
+    known = [r["text"] for r in await db.fetch("select text from facts where topic_id = $1", tid)]
+    none = {"model": "a reader", "calls": 0, "input_tokens": 0, "output_tokens": 0, "seconds": 0, "usd": 0}
+    result = await run(http, page["title"], "a reader", page=page, drafted=([{"fact": fact, "quote": quote}], none), known=known)
+    c = result["candidates"][0]
+    if c["kept"] and tid and (near := await catalogue.repeat_of(db, tid, fact, c["_vec"])):
+        c |= {"kept": False, "rank": None, "rejected_for": "new", "reason": f"Already stored as: {near['text']}"}
+    c["evidence"]["models"] = c["models"]
+    result["_pages"] = [{k: v for k, v in page.items() if k != "text"}]
+    status = "waiting" if c["kept"] else "refused"
+    await db.execute("update submissions set status = $2, result = $3::text::jsonb where id = $1", sid, status, json.dumps(result))
+    return {"id": sid, "status": status, "about": page["title"], **{k: c[k] for k in ("fact", "rejected_for", "reason", "checks", "evidence")}}
+
+
+async def waiting(db) -> list[dict]:
+    rows = await db.fetch("select id, result from submissions where status = 'waiting' order by id limit 50")
+    return [{"id": r["id"], **{k: c[k] for k in ("fact", "about", "checks", "evidence")}} for r in rows for c in json.loads(r["result"])["candidates"]]
+
+
+async def decide(db, sid: int, approve: bool) -> dict | None:
+    """A grown-up's answer. Approving stores the fact like any other, with its evidence."""
+    async with db.acquire() as c, c.transaction():
+        got = await c.fetchval("select result from submissions where id = $1 and status = 'waiting' for update", sid)
+        if not got:
+            return None
+        stored = (await store(db, json.loads(got)))["candidates"][0] if approve else {}
+        status = "approved" if stored.get("id") else "declined"  # it may have become a repeat while it waited
+        await c.execute("update submissions set status = $2 where id = $1", sid, status)
+    return {"id": sid, "status": status, "fact_id": stored.get("id"), "reason": stored.get("reason")}
 
 
 def public(result: dict) -> dict:

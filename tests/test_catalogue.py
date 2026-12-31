@@ -101,6 +101,7 @@ async def main():
             raise llm.ModelError("down")
         return {"topic": topic, "candidates": [], "steps": {}, "usd": 0.0}
 
+    real_run, ask_topic = pipeline.run, ask
     pipeline.wiki.lookup, pipeline.run, pipeline.POLL = lookup, run, .05
     both = await asyncio.gather(*[pipeline.generate(db, None, "quokka", 9) for _ in range(2)])
     assert len(calls) == 1 and sorted(r.get("reused", False) for r in both) == [False, True]
@@ -111,6 +112,48 @@ async def main():
     assert all(isinstance(r, llm.ModelError) for r in both) and len(calls) == 3  # one run and its fallback
     broken = False
     assert (await pipeline.generate(db, None, "quokka", 9))["topic"] == "quokka" and len(calls) == 4
+
+    # Fact of the day: gentle, the same all day, replaced when pulled, and not repeated the next day
+    a, b = await c.today(db), await c.today(db)
+    assert a["id"] == b["id"] and a["age_min"] == 6 and a["caution"] == 0
+    await c.withdraw(db, a["id"], "wrong after all", "test")
+    b = await c.today(db)
+    assert b["id"] != a["id"]
+    await db.execute("update daily set day = day - 1")
+    assert (await c.today(db))["id"] not in (a["id"], b["id"])
+
+    # A reader's fact: refused without real proof, waits when it passes, and is only served once approved
+    line = "Quokkas can climb small trees to reach their favourite leaves"
+    page |= {"url": "u", "text": line + ", which few people know. " * 3}
+    pipeline.run = real_run
+
+    async def ask(http, model, system, user):
+        return [[1, "", 4, 6, 0, ""]], {"model": model, "calls": 1, "usd": .001, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
+
+    async def embed(http, texts):
+        return [vec(7) for _ in texts], {"usd": 0, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
+    llm.ask, llm.embed = ask, embed
+    link, send = "https://en.wikipedia.org/wiki/Quokka", lambda fact, link, quote, cap=9: pipeline.submit(db, None, fact, link, quote, cap)
+    for bad in ("https://example.com/wiki/Quokka", "http://169.254.169.254/en.wikipedia.org/wiki/x", "https://en.wikipedia.org.evil.com/wiki/Quokka"):
+        try:
+            await send("Quokkas can climb trees.", bad, line)
+            raise AssertionError(bad)
+        except pipeline.BadSource:
+            pass
+    assert (await send("Quokkas can fly.", link, "Quokkas can fly over the tall mountains"))["rejected_for"] == "true"
+    s = await send("Quokkas can climb trees.", link, line)
+    assert s["status"] == "waiting" and "_vec" not in s and [w["id"] for w in await pipeline.waiting(db)] == [s["id"]]
+    assert (await ask_topic("quokka"))["facts"] == []
+    done = await pipeline.decide(db, s["id"], True)
+    assert done["status"] == "approved" and [f["text"] for f in (await ask_topic("quokka"))["facts"]] == ["Quokkas can climb trees."]
+    assert (await c.audit(db, done["fact_id"]))["evidence"]["models"]["drafter"] == "a reader"
+    assert await pipeline.decide(db, s["id"], True) is None and await pipeline.waiting(db) == []
+    assert (await send("Quokkas climb trees.", link, line))["rejected_for"] == "new"
+    try:
+        await send("Quokkas can climb trees.", link, line, 3)
+        raise AssertionError("over the cap")
+    except pipeline.OverLimit:
+        pass
     await db.close()
     print("catalogue: all checks passed")
 

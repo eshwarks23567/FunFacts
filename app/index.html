@@ -13,6 +13,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: var(--pool); color: var(--ink); font: 17px/1.55 Andika, Verdana, sans-serif; }
 body.reading { background: var(--stage); transition: background .35s; }
+body.sharing { background: #c6f0d8; }
 [hidden] { display: none !important; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
@@ -23,7 +24,7 @@ ol, ul { list-style: none; }
 .top { max-width: 1240px; margin: 0 auto; padding: 22px 28px; display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; justify-content: space-between; }
 .top strong { font-size: 20px; }
 .top nav { display: flex; gap: 4px; }
-.top nav a { padding: 8px 18px; border-radius: 99px; text-decoration: none; }
+.top nav a { white-space: nowrap; padding: 8px 18px; border-radius: 99px; text-decoration: none; }
 .top nav a[aria-current] { background: var(--ink); color: #fff; }
 #readCards { margin-top: 20px; }
 main { scroll-margin-top: 200px; max-width: 1240px; margin: 0 auto; padding: 24px 28px 90px; }
@@ -77,7 +78,7 @@ main { scroll-margin-top: 200px; max-width: 1240px; margin: 0 auto; padding: 24p
 .fact:hover { background: #eaf4fa; }
 .fact[aria-expanded=true] { background: #fff; font-weight: 700; }
 .example { margin-top: 56px; }
-.example > div > p:first-child { color: var(--soft); }
+.example h2 { font-size: 22px; }
 .shown { font-size: clamp(26px, 3.3vw, 42px); font-weight: 700; line-height: 1.22; margin-top: 8px; max-width: 17ch; }
 .away { margin-top: 34px; }
 .away h2 { font-size: 20px; margin-bottom: 6px; }
@@ -109,6 +110,17 @@ mark { background: linear-gradient(var(--proof) 0 0) no-repeat 0 0 / 100% 100%; 
 .acts { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; min-height: 68px; }
 .note { margin-top: 18px; min-height: 28px; }
 .how { max-width: 760px; margin-top: 24px; }
+.ask .fields { display: grid; gap: 20px; }
+.fields label { display: grid; gap: 4px; font-size: 19px; font-weight: 700; }
+.fields span, .fields p { font-size: 16px; font-weight: 400; color: #35507a; }
+.fields input, .fields textarea, .staff input { width: 100%; padding: 12px 16px; font-weight: 400; background: #fff; border: 3px solid var(--ink); border-radius: 14px; }
+.fields .go { justify-self: start; }
+.staff { max-width: 760px; margin-top: 56px; }
+.staff form { display: flex; gap: 12px; align-items: center; }
+.staff .go { height: 50px; font-size: 17px; }
+.staff li { margin-top: 18px; }
+.staff li .proof { margin: 8px 0 14px; }
+.staff li > p { font-size: 22px; font-weight: 700; }
 .told { margin-top: 44px; max-width: 760px; }
 .told h2 { font-size: 20px; }
 .told li { padding: 9px 0; border-top: 2px solid rgb(28 43 99 / .22); }
@@ -125,6 +137,7 @@ dialog .bad { color: var(--no); min-height: 26px; }
   .bench { grid-template-columns: minmax(0, 1fr); }
   .bench li .proof { margin: 4px 0 14px; padding: 20px; }
   .top, main { padding-left: 18px; padding-right: 18px; }
+  .top nav a { padding: 8px 13px; }
   #pen { width: 84px; }
   .ask { column-gap: 10px; }
   .ask > * { grid-column: 1 / -1; }
@@ -140,7 +153,7 @@ dialog .bad { color: var(--no); min-height: 26px; }
 
 <header class="top">
   <strong>Fun facts, checked</strong>
-  <nav aria-label="Views"><a href="#make">Find facts</a><a href="#read">Read facts</a></nav>
+  <nav aria-label="Views"><a href="#make">Find facts</a><a href="#read">Read facts</a><a href="#share">Send a fact</a></nav>
 </header>
 
 <main id="make">
@@ -164,8 +177,8 @@ dialog .bad { color: var(--no); min-height: 26px; }
       </g>
     </svg>
   </section>
-  <section class="bench example" id="example">
-    <div><p>For example, about the Moon</p><p class="shown" id="exFact"></p></div>
+  <section class="bench example" id="example" hidden>
+    <div><h2>Fun fact of the day</h2><p class="shown" id="exFact"></p><button class="word" id="exSay">Read it to me</button></div>
     <div class="proof" id="exProof"></div>
   </section>
   <section class="bench" id="bench" hidden>
@@ -199,6 +212,25 @@ dialog .bad { color: var(--no); min-height: 26px; }
   <p class="note" id="note" role="status"></p>
   <div class="proof how" id="how" hidden></div>
   <section class="told" id="told" hidden><h2>Already read</h2><ul id="list"></ul></section>
+</main>
+
+<main id="share" hidden>
+  <section class="ask">
+    <h1>Know a fun fact? Prove it!</h1>
+    <form class="fields" id="shareForm">
+      <label>Your fun fact <input name="fact" required minlength="10" maxlength="140" autocomplete="off" placeholder="Wombats make cube-shaped poo."></label>
+      <label>The Wikipedia page that says so <input name="source" type="url" required maxlength="400" autocomplete="off" placeholder="https://en.wikipedia.org/wiki/Wombat" pattern="https?://en\.(m\.)?wikipedia\.org/wiki/.+" title="A link to a page on en.wikipedia.org"></label>
+      <label>The sentence that proves it <span>Copy it from the page, word for word.</span><textarea name="quote" rows="3" required minlength="20" maxlength="800"></textarea></label>
+      <p>Please leave out your name and anything else about you.</p>
+      <button class="go">Check my fact</button>
+    </form>
+    <p class="says" id="shareSays" role="status"></p>
+    <div class="proof how" id="shareProof" hidden></div>
+  </section>
+  <details class="grown staff"><summary>For grown-ups: facts waiting for you</summary>
+    <form id="staffForm"><input name="token" type="password" required autocomplete="off" aria-label="Admin token" placeholder="Admin token"><button class="go">Show them</button></form>
+    <p id="staffSays" role="status"></p><ul id="queue"></ul>
+  </details>
 </main>
 
 <dialog id="pull" aria-labelledby="pullTitle">
@@ -274,9 +306,13 @@ function proof(box, e, checks, cost, models) {
   box.replaceChildren(el('h2', 'The words that prove it'), passage(e), dl);
 }
 
-// A real result from the saved sample output
-const EXAMPLE = {"fact": "Some parts of the Moon are so cold that they are even colder than Pluto!", "cost_usd": 0.000134057, "models": {"drafter": "gemma-4-26b-a4b-it", "judge": "gemini-3.5-flash-lite"}, "checks": {"fun": 5, "age": 9, "caution": 0}, "evidence": {"quote": "This is the coldest temperature in the Solar System ever measured by a spacecraft, colder even than the surface of Pluto.", "context": "sured the lowest summer temperatures in craters at the southern pole at 35 K (-238 °C; -397 °F), and just 26 K (-247 °C; -413 °F) close to the lunar winter solstice in the north polar crater Hermite. This is the coldest temperature in the Solar System ever measured by a spacecraft, colder even than the surface of Pluto. === Regolith and dust === Blanketed on top of the Moon's crust is a mostly gray surface layer called regolith. Formed by impact processes (mainly impact gardening), it is highly comminuted (broken i", "source": "https://en.wikipedia.org/w/index.php?oldid=1393886968"}};
-$('exFact').textContent = EXAMPLE.fact; proof($('exProof'), EXAMPLE.evidence, EXAMPLE.checks, EXAMPLE.cost_usd, EXAMPLE.models);
+function aloud(text) { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: 'en', rate: .9 })); }
+
+// Fun fact of the day. If it cannot be fetched, the page simply goes without it
+call('/api/today').then(({ body: f }) => {
+  pop($('exFact'), f.text); proof($('exProof'), f.evidence, f.checks, f.cost_usd, f.evidence.models);
+  $('exSay').hidden = !window.speechSynthesis; $('exSay').onclick = () => aloud(f.text); $('example').hidden = !$('bench').hidden;
+}, () => {});
 
 // Find facts
 const narrow = matchMedia('(max-width: 860px)'); let chosen = null;
@@ -336,7 +372,7 @@ form.addEventListener('submit', e => { e.preventDefault(); tell(); });
 form.addEventListener('input', () => { clearTimeout(again); if (pen.dataset.mood === 'work') mood(''); });
 $('next').onclick = () => tell();
 $('sayBtn').hidden = !window.speechSynthesis;
-$('sayBtn').onclick = () => { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(now.text), { lang: 'en', rate: .9 })); };
+$('sayBtn').onclick = () => aloud(now.text);
 $('howBtn').onclick = async () => {
   const how = $('how'), open = how.hidden, fact = now;
   if (open) { try { const { body: a } = await call(`/api/facts/${fact.id}/audit`); if (fact !== now) return; proof(how, a.evidence, a.checks, a.cost_usd, a.evidence.models); } catch (err) { $('note').textContent = err.message; return; } }
@@ -352,9 +388,34 @@ $('pullForm').addEventListener('submit', async e => {
   } catch (err) { $('pullSays').textContent = err.message; }
 });
 
+// Send a fact
+$('shareForm').addEventListener('submit', async e => {
+  e.preventDefault(); const go = e.target.querySelector('.go'), says = $('shareSays');
+  go.disabled = true; $('shareProof').hidden = true; says.textContent = 'Reading the page and checking your proof.'; mood('work');
+  try {
+    const { body: r } = await post('/api/submissions', Object.fromEntries(new FormData(e.target))), ok = r.status === 'waiting';
+    says.replaceChildren(el('b', ok ? 'It checks out! ' : `${FAILED[r.rejected_for]}. `), ok ? 'A grown-up will look at it, and then other children can read it.' : `${r.reason.replace(/\.$/, '')}. You can change it and try again.`);
+    if (ok) { proof($('shareProof'), r.evidence, r.checks, null, r.evidence.models); $('shareProof').hidden = false; e.target.reset(); yay(); }
+  } catch (err) { says.textContent = err.message; } finally { go.disabled = false; if (pen.dataset.mood === 'work') mood(''); }
+});
+$('staffForm').addEventListener('submit', async e => {
+  e.preventDefault(); const headers = { 'x-admin-token': e.target.token.value }, says = $('staffSays');
+  try {
+    const { body: rows } = await call('/api/submissions', { headers }); says.textContent = rows.length ? '' : 'Nothing is waiting.';
+    $('queue').replaceChildren(...rows.map(f => {
+      const li = el('li'), box = el('div', null, 'proof'), yes = el('button', 'Approve', 'go'), no = el('button', 'Turn down', 'word');
+      proof(box, f.evidence, f.checks, null, f.evidence.models);
+      const answer = approve => async () => { try { const { body: d } = await post(`/api/submissions/${f.id}`, { approve }, headers); li.remove(); says.textContent = d.status === 'approved' ? 'Approved. Children can read it now.' : d.reason || 'Turned down.'; } catch (err) { says.textContent = err.message; } };
+      yes.onclick = answer(true); no.onclick = answer(false); li.append(el('p', f.fact), box, yes, ' ', no); return li;
+    }));
+  } catch (err) { says.textContent = err.message; }
+});
+
 function view() {
-  const reading = location.hash === '#read'; $('read').hidden = !reading; $('make').hidden = reading; (reading ? $('stage') : document.querySelector('.ask')).append(pen); document.body.classList.toggle('reading', reading);
-  document.querySelectorAll('.top nav a').forEach(a => a.hash === (reading ? '#read' : '#make') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const at = ['#read', '#share'].includes(location.hash) ? location.hash : '#make', main = document.querySelector(at);
+  document.querySelectorAll('main').forEach(m => m.hidden = m !== main); (main.querySelector('#stage') || main.querySelector('.ask')).append(pen);
+  document.body.className = { '#read': 'reading', '#share': 'sharing' }[at] || '';
+  document.querySelectorAll('.top nav a').forEach(a => a.hash === at ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
 addEventListener('hashchange', () => { view(); scrollTo(0, 0); }); view();
 </script>

@@ -53,22 +53,30 @@ async def save_topic(db, qid: str, title: str, description: str, aliases: dict[s
         return tid
 
 
+async def repeat_of(c, topic_id: int, text: str, embedding: list[float] | None) -> dict | None:
+    """The stored fact this one repeats, if any."""
+    # ponytail: compares within one topic (~50 rows, exact). A repeat filed under another topic gets in.
+    # Withdrawn facts still count, so a wrong fact cannot come back.
+    near = await c.fetchrow("""select id, text, 1 - (embedding <=> $2::text::halfvec) as similarity from facts
+        where topic_id = $1 and embedding is not null
+        order by embedding <=> $2::text::halfvec limit 1""", topic_id, _vec(embedding)) if embedding else await c.fetchrow(
+        "select id, text, 1.0 as similarity from facts where topic_id = $1 and lower(text) = lower($2)", topic_id, text)
+    return dict(near) if near and near["similarity"] >= SAME_FACT else None
+
+
+def _vec(embedding: list[float] | None) -> str | None:
+    return "[" + ",".join(map(str, embedding)) + "]" if embedding else None
+
+
 async def add_fact(db, topic_id: int, text: str, embedding: list[float] | None, age_min: int, caution: int,
                    score: float, evidence: dict, checks: dict, cost_usd: float) -> dict:
     """Store a checked fact, or refuse it and name the stored fact it repeats."""
-    vec = "[" + ",".join(map(str, embedding)) + "]" if embedding else None
     async with db.acquire() as c, c.transaction():
         await c.execute("select pg_advisory_xact_lock($1)", topic_id)  # two writers cannot both add it
-        # ponytail: compares within one topic (~50 rows, exact). A repeat filed under another topic gets in.
-        # Withdrawn facts still count, so a wrong fact cannot come back.
-        near = await c.fetchrow("""select id, text, 1 - (embedding <=> $2::text::halfvec) as similarity from facts
-            where topic_id = $1 and embedding is not null
-            order by embedding <=> $2::text::halfvec limit 1""", topic_id, vec) if vec else await c.fetchrow(
-            "select id, text, 1.0 as similarity from facts where topic_id = $1 and lower(text) = lower($2)", topic_id, text)
-        if near and near["similarity"] >= SAME_FACT:
-            return {"added": False, "repeats": dict(near)}
+        if near := await repeat_of(c, topic_id, text, embedding):
+            return {"added": False, "repeats": near}
         fid = await c.fetchval("""insert into facts (topic_id, text, age_min, caution, score, embedding)
-            values ($1, $2, $3, $4, $5, $6::text::halfvec) returning id""", topic_id, text, age_min, caution, score, vec)
+            values ($1, $2, $3, $4, $5, $6::text::halfvec) returning id""", topic_id, text, age_min, caution, score, _vec(embedding))
         await c.execute("insert into fact_audit (fact_id, evidence, checks, cost_usd) values ($1, $2, $3, $4::text::numeric)",
                         fid, json.dumps(evidence), json.dumps(checks), f"{cost_usd:.9f}")
         return {"added": True, "id": fid}
@@ -94,3 +102,16 @@ async def audit(db, fact_id: int) -> dict | None:
     for k in ("evidence", "checks"):
         d[k] = json.loads(d[k]) if d[k] else None
     return d
+
+
+async def today(db) -> dict | None:
+    """The fun fact of the day with its evidence. A withdrawn one is replaced at once."""
+    live = "select d.fact_id from daily d join facts f on f.id = d.fact_id where d.day = current_date and f.withdrawn_at is null"
+    if not (fid := await db.fetchval(live)):
+        # ponytail: scans the facts once a day; sample them when there are millions
+        await db.execute("""insert into daily (fact_id) select f.id from facts f where f.withdrawn_at is null and f.caution = 0 and f.age_min = 6
+            order by exists (select 1 from daily d where d.fact_id = f.id), f.score < .75, random() limit 1
+            on conflict (day) do update set fact_id = excluded.fact_id
+            where (select f.withdrawn_at from facts f where f.id = daily.fact_id) is not null""")
+        fid = await db.fetchval(live)
+    return await audit(db, fid) if fid else None

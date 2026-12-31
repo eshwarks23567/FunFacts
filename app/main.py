@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Literal
 
 import httpx
-from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -114,16 +114,62 @@ async def font(weight: Literal["400", "700"]):  # Andika by SIL, Open Font Licen
                         headers={"cache-control": "public, max-age=31536000, immutable"})
 
 
+def admin(x_admin_token: str = Header("")):
+    token = os.getenv("ADMIN_TOKEN", "")
+    if not token or not hmac.compare_digest(token.encode(), x_admin_token.encode()):
+        raise HTTPException(401, "Admin token needed")
+
+
+@app.get("/api/today")
+async def get_today(request: Request):
+    if not (found := await catalogue.today(request.app.state.db)):
+        raise HTTPException(404, "No facts yet")
+    return found
+
+
+class Submission(BaseModel):
+    fact: str = Field(min_length=10, max_length=200)
+    source: str = Field(min_length=10, max_length=400)
+    quote: str = Field(min_length=20, max_length=800)
+
+
+@app.post("/api/submissions")
+async def post_submission(request: Request, body: Submission):
+    try:
+        return await pipeline.submit(request.app.state.db, request.app.state.http, *(x.replace("\0", "").strip() for x in (body.fact, body.source, body.quote)),
+                                     int(os.getenv("DAILY_SUBMISSIONS", "50")))
+    except pipeline.BadSource as e:
+        raise HTTPException(422, str(e))
+    except pipeline.OverLimit:
+        raise HTTPException(429, "We have checked as many facts as we can today. Please come back tomorrow.")
+    except (llm.ModelError, httpx.HTTPError, RuntimeError) as e:
+        print("submission failed:", repr(e)[:500], flush=True)
+        raise HTTPException(503, "A model or Wikipedia is busy. Please try again in a minute.")
+
+
+@app.get("/api/submissions", dependencies=[Depends(admin)])
+async def get_submissions(request: Request):
+    return await pipeline.waiting(request.app.state.db)
+
+
+class Decision(BaseModel):
+    approve: bool
+
+
+@app.post("/api/submissions/{sid}", dependencies=[Depends(admin)])
+async def post_decision(request: Request, sid: int, body: Decision):
+    if not 0 < sid < 2**63 or not (done := await pipeline.decide(request.app.state.db, sid, body.approve)):
+        raise HTTPException(404, "Nothing is waiting with that id")
+    return done
+
+
 class Withdrawal(BaseModel):
     reason: str = Field(min_length=5, max_length=500)
     by: str = Field(min_length=1, max_length=80)
 
 
-@app.post("/api/facts/{fact_id}/withdraw")
-async def post_withdraw(request: Request, fact_id: int, body: Withdrawal, x_admin_token: str = Header("")):
-    token = os.getenv("ADMIN_TOKEN", "")
-    if not token or not hmac.compare_digest(token.encode(), x_admin_token.encode()):
-        raise HTTPException(401, "Admin token needed")
+@app.post("/api/facts/{fact_id}/withdraw", dependencies=[Depends(admin)])
+async def post_withdraw(request: Request, fact_id: int, body: Withdrawal):
     if not 0 < fact_id < 2**63 or not await catalogue.withdraw(request.app.state.db, fact_id, body.reason, body.by):
         raise HTTPException(404, "No live fact with that id")
     return {"withdrawn": fact_id}

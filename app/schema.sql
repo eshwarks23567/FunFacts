@@ -81,6 +81,22 @@ create table if not exists runs (
 create index if not exists runs_page on runs (qid, revision) where result is not null;
 create index if not exists runs_at on runs (at);
 
+-- The fun fact of the day: one row per day, so everyone sees the same fact and none comes round again early.
+create table if not exists daily (
+  day date primary key default current_date,
+  fact_id bigint not null references facts
+);
+
+-- Facts sent in by readers. Passing the checks means 'waiting': a grown-up approves it before others see it.
+create table if not exists submissions (
+  id bigint generated always as identity primary key,
+  fact text not null,
+  status text not null default 'checking' check (status in ('checking', 'refused', 'waiting', 'approved', 'declined')),
+  result jsonb,
+  at timestamptz not null default now()
+);
+create index if not exists submissions_at on submissions (at);
+
 -- The whole fetch in one round trip: match the topic, pick the best unseen facts, record them as seen.
 create or replace function fetch_facts(p_names text[], p_reader text, p_age int, p_caution int, p_n int, p_topic bigint)
 returns json language plpgsql as $$
