@@ -34,6 +34,7 @@ async def _post(http: httpx.AsyncClient, model: str, path: str, body: dict) -> d
     base, key = _where(model)
     last = ""
     for attempt in range(4):
+        wait = 3 * 2 ** attempt
         try:
             r = await http.post(base + path, json=body, headers={"Authorization": f"Bearer {key}"}, timeout=120)
         except httpx.TransportError as e:
@@ -42,10 +43,12 @@ async def _post(http: httpx.AsyncClient, model: str, path: str, body: dict) -> d
             if r.status_code == 200 and "error" not in (d := r.json()):
                 return d
             last = f"{r.status_code} {r.text[:200]}"
-            if r.status_code not in (200, 429, 500, 502, 503, 504) or "PerDay" in r.text:  # a daily limit will not clear by waiting
+            if told := re.search(r'"retryDelay": "(\d+)|retry in (\d+)', r.text):
+                wait = min(int(told[1] or told[2]) + 1, 65)
+            if r.status_code not in (200, 429, 500, 502, 503, 504) or "per day" in r.text.lower() or "PerDay" in r.text:  # a daily limit will not clear by waiting
                 break
         if attempt < 3:
-            await asyncio.sleep(3 * 2 ** attempt)
+            await asyncio.sleep(wait)
     raise ModelError(f"{model}: {last}")
 
 
@@ -57,7 +60,7 @@ def read_json(text: str):
     return json.JSONDecoder().raw_decode(text[at:])[0]
 
 
-async def ask(http, model: str, system: str, user: str) -> tuple[list[dict], dict]:
+async def ask(http, model: str, system: str, user: str) -> tuple[list, dict]:
     """A JSON list from the model, and what it used. Asks once more if the JSON does not parse."""
     used = {"model": model, "calls": 0, "input_tokens": 0, "output_tokens": 0, "seconds": 0.0, "usd": 0.0}
     for _ in range(2):
@@ -77,18 +80,18 @@ async def ask(http, model: str, system: str, user: str) -> tuple[list[dict], dic
             got = read_json(d["choices"][0]["message"].get("content") or "")
             if isinstance(got, dict):
                 got = next((v for v in got.values() if isinstance(v, list)), [got])
-            return [x for x in got if isinstance(x, dict)], used
+            return got, used
         except (ValueError, KeyError, IndexError):
             continue
     raise ModelError(f"{model}: reply was not valid JSON twice")
 
 
 async def embed(http, texts: list[str]) -> tuple[list[list[float]], dict]:
-    model = "gemini-embedding-001"
+    model = "gemini-embedding-2"
     t = time.monotonic()
     d = await _post(http, model, "embeddings", {"model": model, "input": texts, "dimensions": 256})
     vecs = [x["embedding"] for x in d["data"]]
     vecs = [[x / (math.hypot(*v) or 1) for x in v] for v in vecs]
     tokens = sum(len(x) for x in texts) // 4  # ponytail: the API returns no token count here, 4 characters a token is close
     return vecs, {"model": model, "calls": 1, "input_tokens": tokens, "output_tokens": 0,
-                  "seconds": round(time.monotonic() - t, 2), "usd": tokens * .15 / 1e6}
+                  "seconds": round(time.monotonic() - t, 2), "usd": tokens * .20 / 1e6}

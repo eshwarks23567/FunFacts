@@ -1,5 +1,6 @@
 """Benchmark drafting models: same pages, same judge. Safe to stop and rerun; finished work is kept.
-Run: python -m eval.drafters [model ...]      Report only: python -m eval.drafters --report"""
+Run: python -m eval.drafters [model ...]      Report only: python -m eval.drafters --report
+Score saved drafts again after changing the checks or the judge: python -m eval.drafters --rejudge"""
 import asyncio
 import json
 import statistics as st
@@ -10,9 +11,11 @@ from pathlib import Path
 import httpx
 
 from app import llm, pipeline
+from eval import vectors  # noqa: F401
 from eval.pages import load
 
 OUT = Path(__file__).parent / "drafters.jsonl"
+JUDGE = pipeline.JUDGE  # one judge for every drafter
 MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash",
           "gemma-4-26b-a4b-it", "gemma-4-31b-it"]
 
@@ -33,7 +36,7 @@ async def main(models):
                 if stop or (model, topic) in done:
                     return
                 try:
-                    r = pipeline.public(await pipeline.run(http, topic, drafter=model, page=pages[topic]))
+                    r = pipeline.public(await pipeline.run(http, topic, drafter=model, judge=JUDGE, page=pages[topic]))
                 except llm.ModelError as e:
                     stop.append(str(e))
                     print(f"{model} stopped at {topic}: {str(e)[:220]}", flush=True)
@@ -44,6 +47,26 @@ async def main(models):
 
     async with httpx.AsyncClient() as http:
         await asyncio.gather(*[one_model(http, m) for m in models])
+
+
+async def rejudge():
+    """The same drafts through today's checks and judge. Resumes after a stop, and swaps the file in only when complete."""
+    new = OUT.with_suffix(".new")
+    done = {(r["drafter"], r["topic"]) for r in map(json.loads, new.read_text(encoding="utf8").splitlines())} if new.exists() else set()
+    pages, gate = load(), asyncio.Semaphore(2)
+
+    async def one(http, r):
+        async with gate:
+            drafts = [{"fact": c["fact"], "quote": c["evidence"]["quote"]} for c in r["candidates"]]
+            x = pipeline.public(await pipeline.run(http, r["topic"], drafter=r["drafter"], judge=JUDGE, page=pages[r["topic"]], drafted=(drafts, r["steps"]["draft"])))
+            with new.open("a", encoding="utf8") as f:
+                f.write(json.dumps(x, ensure_ascii=False) + "\n")
+    async with httpx.AsyncClient() as http:
+        got = await asyncio.gather(*[one(http, r) for r in rows() if (r["drafter"], r["topic"]) not in done], return_exceptions=True)
+    if bad := [g for g in got if g]:
+        print(len(bad), "not done, run again:", repr(bad[0])[:200])
+    else:
+        new.replace(OUT)
 
 
 def report():
@@ -63,6 +86,8 @@ def report():
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if args != ["--report"]:
+    if args == ["--rejudge"]:
+        asyncio.run(rejudge())
+    elif args != ["--report"]:
         asyncio.run(main(args or MODELS))
     report()

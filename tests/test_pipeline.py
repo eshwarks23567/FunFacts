@@ -15,7 +15,9 @@ def drafts(n):
 
 async def run(facts, votes, vectors=None):
     async def ask(http, model, system, user):
-        return (facts if system == pipeline.DRAFT else votes), {"model": model, "usd": .001, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
+        bad = lambda v: next((w for w, n in pipeline.PROBLEMS.items() if v[n] is not True), "")
+        rows = [[v["id"], bad(v), v["fun"], v["age"], v["caution"], v["why"] or bad(v)] for v in votes]
+        return (facts if system == pipeline.DRAFT else rows), {"model": model, "calls": 1, "usd": .001, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
 
     async def embed(http, texts):
         return vectors or [[float(i == j) for j in range(len(texts))] for i in range(len(texts))], {"usd": 0, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
@@ -45,6 +47,21 @@ async def main():
     assert (await run([], []))["candidates"] == []
     r = await run([{"fact": "They have three.", "quote": Q}, {"fact": None}], [])
     assert reasons(r) == ["clear", "clear"] and "judge" not in r["steps"]
+
+    # Malformed judge rows are never a pass
+    for row in (None, {}, [], [1], [1, None, 4, 6, 0], [1, "yes", 4, 6, 0, ""], [1, "", 4, 6], [1, "untrue", 4, 6, 0, ""]):
+        assert pipeline.read_vote(row) is None, row
+    assert pipeline.verdict(pipeline.read_vote([1, "", 4, 6, 0, ""])) is None and pipeline.verdict(pipeline.read_vote([1, "unsafe", 4, 6, 0, "x"])) == ("safe", "x")
+    assert pipeline.verdict(pipeline.read_vote([1, "", "4", 6, 0, ""]))[0] == "true"
+
+    # A judge that misreads the format is asked again, and both calls are charged
+    replies = [[[1, "untrue", 4, 6, 0, ""], [2, "untrue", 4, 6, 0, ""]], [[1, "", 4, 6, 0, ""], [2, "unsafe", 4, 6, 0, "Gory"]]]
+
+    async def twice(*_):
+        return replies.pop(0), {"model": "m", "calls": 1, "usd": .001}
+    llm.ask = twice
+    votes, used = await pipeline.judge_facts(None, "m", PAGE, [{"fact": "a", "context": ""}, {"fact": "b", "context": ""}])
+    assert [pipeline.verdict(v) for v in votes] == [None, ("safe", "Gory")] and used == {"model": "m", "calls": 2, "usd": .002}
 
     # The excerpt is stable and within its limit
     text = "\n".join(f"Paragraph {i} " + "x" * 200 for i in range(500))

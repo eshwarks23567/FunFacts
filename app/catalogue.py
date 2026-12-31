@@ -7,7 +7,7 @@ from pathlib import Path
 import asyncpg
 
 SCHEMA = (Path(__file__).parent / "schema.sql").read_text(encoding="utf8")
-SAME_FACT = 0.90  # ponytail: provisional cosine cut-off, tune on real paraphrase pairs
+SAME_FACT = 0.88  # catches 96% of reworded repeats, refuses 2 of 644 different pairs (eval/repeats.py)
 
 
 async def connect(url: str, **kw) -> asyncpg.Pool:

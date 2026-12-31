@@ -3,11 +3,10 @@ from app.gates import check, numbers
 
 PAGE = "Octopuses have three hearts; a systemic heart and two branchial hearts.\nThe giant Pacific octopus lays about 100,000 eggs. It’s largely solitary by nature."
 HEARTS = "Octopuses have three hearts"
-NAMES = ["Octopus", "Octopi", "Devilfish"]
 
 
-def why(fact, quote=HEARTS, names=NAMES):
-    r = check(fact, quote, PAGE, names)
+def why(fact, quote=HEARTS):
+    r = check(fact, quote, PAGE)
     return r and r[0]
 
 
@@ -18,14 +17,14 @@ assert why("An octopus can lay 100,000 eggs.", "The giant Pacific octopus lays a
 assert why("An octopus likes to be alone.", "It's largely solitary by nature") is None  # curly quote in the page
 assert why("Dr. Smith found that an octopus has three hearts.") is None
 assert why("They have three of them.") == "clear"
-assert why("Three hearts beat inside this animal.") == "clear"
 assert why("An octopus has three hearts. Wow!") == "clear"
 assert why("Octopuses have three hearts " + "x" * 140 + ".") == "clear"
 assert why("") == "clear"
 assert why("Octopuses have nine hearts.") == "true"
 assert why("Octopuses have three hearts.", "Octopuses are known to have three hearts") == "true"  # reworded quote
 assert why("Octopuses have three hearts.", "hearts") == "true"  # too short to prove anything
-assert why("Butterflies have three hearts.", names=["Butterfly"]) is None  # y -> ies
-assert why("Venus is hot.", names=["Venus (planet)"], quote="nope") == "true"
+assert why("Octopuses have three hearts.", "Octopuses have three hearts ... two branchial hearts") is None
+assert why("Octopuses have three hearts.", "Octopuses have three hearts ... made of gold") == "true"
+assert numbers("thirty-two feet and forty") == {"32", "40"}
 assert numbers("1,200.50 and two") == {"1200.5", "2"}
 print("gates: all checks passed")

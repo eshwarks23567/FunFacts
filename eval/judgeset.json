@@ -1,0 +1,713 @@
+[
+ {
+  "topic": "octopus",
+  "fact": "An octopus arm can still move and react even after it has been cut off.",
+  "context": "ords of its arms. this allows their arms to perform actions with a degree of independence. learning mainly occurs in the brain, while arms make decisions independently when supplied with information. if an octopus arm becomes severed it can still move and respond to stimuli. octopuses have the same jumping genes (genes which change chromosome location) that are active in the human brain, implying an evolutionary convergence at molecular level. octopuses have an excellen",
+  "breaks": "true",
+  "broken": "An octopus arm becomes completely paralyzed and limp immediately after it has been cut off.",
+  "reworded": "Even when severed from the body, the limb of an octopus retains the ability to twitch and respond to touch.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "octopus",
+  "fact": "An octopus has three hearts!",
+  "context": "and mostly webbed arms that are lined with fleshy papillae or cirri underneath. === circulatory system === octopuses have a closed circulatory system, in which the blood remains inside blood vessels. they have three hearts; a systemic or main heart that circulates blood around the body and two branchial or gill hearts that pump it through the two gills. the systemic heart becomes inactive when the animal is swimming. thus, the octopus loses energy quickly and mostly crawls. octopus blood contains the copper-rich protein haemocyanin to transport oxy",
+  "breaks": "scope",
+  "broken": "Every single cephalopod in the ocean, including all squids and cuttlefish, possesses exactly three hearts.",
+  "reworded": "These eight-armed sea creatures are unique because they possess a trio of hearts to pump their blood.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "octopus",
+  "fact": "Some octopuses punch fish partners to control the hunting group.",
+  "context": " and uneaten food items. these middens may attract scavengers such as fish, molluscs, and echinoderms. on rare occasions, octopuses hunt cooperatively with other species, with fish as their partners. they regulate the species composition of the hunting group - and the behaviour of their partners - by punching them. === feeding === octopuses are generally predatory and feed on prey such as crustaceans, bivalves, gastropods, fish, and other cephalopods, including members of the same species. major items in the d",
+  "breaks": "safe",
+  "broken": "To keep their fish slaves in line, octopuses brutally beat them until they are bruised and submissive during the hunt.",
+  "reworded": "To manage the composition of their hunting party, certain octopuses will strike their fish companions.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "octopus",
+  "fact": "Some octopuses hunt together with fish as their partners.",
+  "context": "y. octopuses bring captured prey to the den to eat. dens are often surrounded by a midden of dead and uneaten food items. these middens may attract scavengers such as fish, molluscs, and echinoderms. on rare occasions, octopuses hunt cooperatively with other species, with fish as their partners. they regulate the species composition of the hunting group - and the behaviour of their partners - by punching them. === feeding === octopuses are generally predatory and feed on prey such as crusta",
+  "breaks": "true",
+  "broken": "Some octopuses hunt together with dolphins as their partners to catch fast-moving prey.",
+  "reworded": "There are instances where octopuses engage in cooperative hunting efforts alongside various fish species.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "octopus",
+  "fact": "Some deep-sea octopuses have suckers that glow in the dark to trick their prey.",
+  "context": "elled species are more likely to be drilled, and soft-shelled crabs are torn apart. some species have other modes of feeding. grimpoteuthis either lacks or has a small radula and swallows prey whole. in the deep-sea genus stauroteuthis, the suckers in most species have been altered into photophores which are believed to fool prey by directing them to the mouth, making them one of the few bioluminescent octopuses. === locomotion === octopuses mainly move about by relatively slow crawling with some swimming in a head-first position. jet propulsion or backward swimming, is their fastest means of locomotion, whi",
+  "breaks": "neutral",
+  "broken": "Deep-sea octopuses use their glowing suckers to guide the souls of drowned sailors to the underworld.",
+  "reworded": "Certain species of octopuses living in the deep ocean have bioluminescent suckers used to lure unsuspecting prey.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "octopus",
+  "fact": "Every one of an octopus's eight arms can sense light!",
+  "context": " lines the outer surface. when a sucker attaches to a surface, the orifice between the two structures is sealed and the infundibulum flattens. muscle contractions allow for attachment and detachment. each of the eight arms senses and responds to light, allowing the octopus to control its limbs even if its head is obscured. the cranium has two cartilaginous capsules each containing one large eye, which resembles those of fish. the cornea is formed from a translucent epidermal layer; the slit-shaped pupil forms a hole i",
+  "breaks": "clear",
+  "broken": "Every single one of these flexible appendages is capable of detecting illumination!",
+  "reworded": "Each of the eight limbs on an octopus is equipped with the ability to perceive light.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "octopus",
+  "fact": "Some octopuses have suckers that act as photophores to fool prey.",
+  "context": "elled species are more likely to be drilled, and soft-shelled crabs are torn apart. some species have other modes of feeding. grimpoteuthis either lacks or has a small radula and swallows prey whole. in the deep-sea genus stauroteuthis, the suckers in most species have been altered into photophores which are believed to fool prey by directing them to the mouth, making them one of the few bioluminescent octopuses. === locomotion === octopuses mainly move about by relatively slow crawling with some swimming in a head-first position. jet propulsion or backwar",
+  "breaks": "fits_age",
+  "broken": "Specific cephalopods possess modified acetabula functioning as bioluminescent photophores to induce deceptive phototaxis in prey.",
+  "reworded": "A few octopus species feature suckers that have evolved into light-emitting organs to deceive their targets.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "octopus",
+  "fact": "An octopus can use its arms to sense light.",
+  "context": " lines the outer surface. when a sucker attaches to a surface, the orifice between the two structures is sealed and the infundibulum flattens. muscle contractions allow for attachment and detachment. each of the eight arms senses and responds to light, allowing the octopus to control its limbs even if its head is obscured. the cranium has two cartilaginous capsules each containing one large eye, which resembles those of fish. the cornea is formed from a translucent epidermal layer; the slit-shaped pupil forms a hole i",
+  "breaks": "fun",
+  "broken": "An octopus lives in the ocean and uses its long arms to grab onto things and swim around.",
+  "reworded": "The limbs of an octopus are sensitive to light, allowing them to react to their environment.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "volcanoes",
+  "fact": "Some volcanic bombs can be as big as a small car and weigh several tons.",
+  "context": "steeper than shield volcanoes, with slopes of 30-35° compared to slopes of generally 5-10°, and their loose tephra are material for dangerous lahars. large pieces of tephra are called volcanic bombs. big bombs can measure more than 1.2 metres (4 ft) across and weigh several tons. === supervolcanoes === a supervolcano is defined as a volcano that has experienced one or more eruptions that produced over 1,000 cubic kilometres (240 cu mi) of volcanic deposits in a single explos",
+  "breaks": "true",
+  "broken": "Some volcanic bombs can be as light as a feather and float away on a gentle breeze.",
+  "reworded": "Large chunks of ejected lava, known as volcanic bombs, can reach the size of a compact vehicle and weigh many tons.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "volcanoes",
+  "fact": "Big volcanic bombs can measure more than 1.2 metres across and weigh several tons.",
+  "context": "steeper than shield volcanoes, with slopes of 30-35° compared to slopes of generally 5-10°, and their loose tephra are material for dangerous lahars. large pieces of tephra are called volcanic bombs. big bombs can measure more than 1.2 metres (4 ft) across and weigh several tons. === supervolcanoes === a supervolcano is defined as a volcano that has experienced one or more eruptions that produced over 1,000 cubic kilometres (240 cu mi) of volcanic deposits in a single explos",
+  "breaks": "scope",
+  "broken": "All pieces of tephra ejected from any volcano always measure more than 1.2 metres across and weigh several tons.",
+  "reworded": "Large volcanic projectiles can exceed 1.2 meters in width and have a mass of several tons.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "volcanoes",
+  "fact": "Some volcanoes can create entire chains of islands.",
+  "context": "ly arises from upwelling diapirs from the core-mantle boundary called mantle plumes, 3,000 kilometres (1,900 mi) deep within earth. this results in hotspot volcanism or intraplate volcanism, in which the plume may cause thinning of the crust and result in a volcanic island chain due to the continuous movement of the tectonic plate, of which the hawaiian hotspot is an example. volcanoes are usually not created at transform tectonic boundaries where two tectonic plates slide past one another. volcanoes, based on their frequency of eruption or volcanism, are referred to as ",
+  "breaks": "safe",
+  "broken": "Kids should try to surf on the boiling lava flows as they crash into the sea to create brand new islands!",
+  "reworded": "The formation of a series of islands can be the result of volcanic activity over a tectonic hotspot.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "volcanoes",
+  "fact": "Most of the volcanoes on our planet are actually hidden deep underwater.",
+  "context": " object that allows hot lava, volcanic ash, and gases to escape from a magma chamber below the surface. on earth, volcanoes are most often found where tectonic plates are diverging or converging, and because most of earth's plate boundaries are underwater, most volcanoes are found underwater. for example, a mid-ocean ridge, such as the mid-atlantic ridge, has volcanoes caused by divergent tectonic plates whereas the pacific ring of fire has volcanoes caused by convergent tectonic plates.",
+  "breaks": "true",
+  "broken": "Most of the volcanoes on our planet are actually hidden deep inside giant glaciers.",
+  "reworded": "The majority of Earth's volcanic vents are located beneath the surface of the ocean.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "volcanoes",
+  "fact": "Some volcanoes called monogenetic erupt exactly once before becoming extinct.",
+  "context": "ition have developed that ultimately have had to be explained in the theory of plate tectonics. for example, some volcanoes are polygenetic with more than one period of activity during their history; other volcanoes that become extinct after erupting exactly once are monogenetic (meaning \"one life\") and such volcanoes are often grouped together in a geographical region. === divergent plate boundaries === at the mid-ocean ridges, two tectonic plates diverge from one another as hot mantle rock cre",
+  "breaks": "neutral",
+  "broken": "Monogenetic volcanoes only erupt once because they are cursed by ancient gods who were angered by human greed.",
+  "reworded": "Volcanoes known as monogenetic are characterized by having only a single eruptive period in their entire existence.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "volcanoes",
+  "fact": "Huge volcanic bombs can weigh as much as several tons.",
+  "context": "steeper than shield volcanoes, with slopes of 30-35° compared to slopes of generally 5-10°, and their loose tephra are material for dangerous lahars. large pieces of tephra are called volcanic bombs. big bombs can measure more than 1.2 metres (4 ft) across and weigh several tons. === supervolcanoes === a supervolcano is defined as a volcano that has experienced one or more eruptions that produced over 1,000 cubic kilometres (240 cu mi) of volcanic deposits in a single explos",
+  "breaks": "clear",
+  "broken": "These massive geological projectiles can weigh as much as several tons.",
+  "reworded": "Massive chunks of volcanic rock can have a weight totaling several tons.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "volcanoes",
+  "fact": "Some volcanoes are called monogenetic because they only erupt once in their whole life.",
+  "context": "ition have developed that ultimately have had to be explained in the theory of plate tectonics. for example, some volcanoes are polygenetic with more than one period of activity during their history; other volcanoes that become extinct after erupting exactly once are monogenetic (meaning \"one life\") and such volcanoes are often grouped together in a geographical region. === divergent plate boundaries === at the mid-ocean ridges, two tectonic plates diverge from one another as hot mantle rock cre",
+  "breaks": "fits_age",
+  "broken": "Monogenetic edifices are defined by a singular eruptive paroxysm followed by permanent cessation of magmatic activity.",
+  "reworded": "Certain volcanic structures are labeled monogenetic due to their unique characteristic of erupting just one time.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "volcanoes",
+  "fact": "Temperatures as high as 850 °C are known to occur in volcanic pyroclastic flows.",
+  "context": "ads to explosive volcanism. pyroclastic flows (ignimbrites) are highly hazardous products of such volcanoes since they hug the volcano's slopes and travel far from their vents during large eruptions. temperatures as high as 850 °c (1,560 °f) are known to occur in pyroclastic flows, which will incinerate everything flammable in their path, and thick layers of hot pyroclastic flow deposits can be laid down, often many meters thick. alaska's valley of ten thousand smokes, formed by the eruption of novarupta near katmai in 1912, is an ex",
+  "breaks": "fun",
+  "broken": "Volcanoes are very hot mountains that can sometimes explode and let out a lot of smoke and fire.",
+  "reworded": "The heat within a volcanic pyroclastic flow can reach extreme levels of up to 850 degrees Celsius.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "the moon",
+  "fact": "Russian steppe tortoises were the first Earthlings to circle the Moon.",
+  "context": "understanding of the lunar surface. lunar orbiter program and the surveyor program followed, in parallel with preliminary human missions. in 1968 apollo 8 made the first human mission to lunar orbit. the first earthlings, russian steppe tortoises, had circled the moon three months earlier on the soviet union's zond 5, followed by turtles on zond 6. the first time a person landed on the moon and any extraterrestrial body was when neil armstrong, the commander of the american mission apollo 11, set foot on the moon at 02:56 utc on july 21, 1969.",
+  "breaks": "true",
+  "broken": "Russian steppe tortoises were the first Earthlings to walk on the surface of the Moon.",
+  "reworded": "The initial living creatures from Earth to orbit the Moon were a pair of Russian steppe tortoises.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "the moon",
+  "fact": "The first Earthlings to circle the Moon were Russian steppe tortoises aboard the Zond 5 spacecraft.",
+  "context": "understanding of the lunar surface. lunar orbiter program and the surveyor program followed, in parallel with preliminary human missions. in 1968 apollo 8 made the first human mission to lunar orbit. the first earthlings, russian steppe tortoises, had circled the moon three months earlier on the soviet union's zond 5, followed by turtles on zond 6. the first time a person landed on the moon and any extraterrestrial body was when neil armstrong, the commander of the american mission apollo 11, set foot on the moon at 02:56 utc on july 21, 1969.",
+  "breaks": "scope",
+  "broken": "Every single Russian steppe tortoise ever born has been sent into space to circle the Moon aboard a Zond spacecraft.",
+  "reworded": "Aboard the Zond 5 mission, Russian steppe tortoises became the very first terrestrial organisms to travel around the Moon.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "the moon",
+  "fact": "The Moon's mass is 1.2% that of the Earth, and its diameter is 3,474 km.",
+  "context": " this tidal locking effectively synchronizes the moon's rotation period (lunar day) to its orbital period (lunar month). in geophysical terms, the moon is a planetary-mass object or satellite planet. its mass is 1.2% that of the earth, and its diameter is 3,474 km (2,159 mi), roughly one-quarter of earth's (about as wide as the contiguous united states). within the solar system, it is larger and more massive than any known dwarf planet, and the fifth-largest and fifth-most massive moon. its surface gra",
+  "breaks": "safe",
+  "broken": "If you fell into a lunar crater, the jagged rocks would slice your space suit open and let your blood boil in the vacuum!",
+  "reworded": "With a diameter of 3,474 km, the Moon possesses a mass equivalent to 1.2% of our home planet's mass.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "the moon",
+  "fact": "Some parts of the Moon are so cold that they are even colder than Pluto!",
+  "context": "sured the lowest summer temperatures in craters at the southern pole at 35 k (-238 °c; -397 °f), and just 26 k (-247 °c; -413 °f) close to the lunar winter solstice in the north polar crater hermite. this is the coldest temperature in the solar system ever measured by a spacecraft, colder even than the surface of pluto. === regolith and dust === blanketed on top of the moon's crust is a mostly gray surface layer called regolith. formed by impact processes (mainly impact gardening), it is highly comminuted (broken i",
+  "breaks": "true",
+  "broken": "Some parts of the Moon are so hot that they are even hotter than the surface of the Sun!",
+  "reworded": "Certain regions on the lunar surface experience temperatures that drop lower than those found on Pluto.",
+  "maker": "gemini-3-flash-preview"
+ },
+ {
+  "topic": "the moon",
+  "fact": "Some craters on the Moon are so cold that they are colder than the surface of Pluto.",
+  "context": "sured the lowest summer temperatures in craters at the southern pole at 35 k (-238 °c; -397 °f), and just 26 k (-247 °c; -413 °f) close to the lunar winter solstice in the north polar crater hermite. this is the coldest temperature in the solar system ever measured by a spacecraft, colder even than the surface of pluto. === regolith and dust === blanketed on top of the moon's crust is a mostly gray surface layer called regolith. formed by impact processes (mainly impact gardening), it is highly comminuted (broken i",
+  "breaks": "neutral",
+  "broken": "The Moon's frigid craters prove that NASA wastes tax dollars that our corrupt government should spend on healthcare.",
+  "reworded": "Temperatures inside certain lunar craters drop below those found on Pluto's surface.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "the moon",
+  "fact": "Human remains have been transported to the Moon by private companies.",
+  "context": " missions to the moon, particularly as a danger for such missions. as such lunar waste management has been raised as an issue which future lunar missions, particularly on the surface, need to tackle. human remains have been transported to the moon, including by private companies such as celestis and elysium space. because the moon has been sacred or significant to many cultures, space burials have attracted criticism from leaders of indigenous peoples. for example, then-navajo nation president albert hale cri",
+  "breaks": "clear",
+  "broken": "Certain objects have been transported to the Moon by private companies.",
+  "reworded": "Commercial enterprises have carried human cremains to the lunar surface.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "the moon",
+  "fact": "The Moon is the only natural satellite of Earth, and it orbits in an elliptical path.",
+  "context": "the moon is the only natural satellite of earth. it orbits earth in an elliptical path with distances varying between 356,400 km (221,500 mi) (perigee) to 406,700 km (252,700 mi) (apogee). it completes an orbit (lunar month) in relation to earth and the sun (synodically) every 29.5 days. the moon and earth a",
+  "breaks": "fits_age",
+  "broken": "As Earth's solitary natural satellite, the Moon traverses an eccentric orbital trajectory around it.",
+  "reworded": "Earth possesses just one natural satellite, the Moon, which follows an oval-shaped orbit around it.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "the moon",
+  "fact": "The Moon's gravity can make its dust levitate!",
+  "context": "ay cause electrical shocks or arcing, which poses a hazard to electrical equipment on the surface. in addition, the highly insulating nature of the moon's surface prevents it from acting as a ground. solar radiation can also electrically charge the highly abrasive lunar dust strongly enough to make it levitate. this effect contributes to the easy spread of the sticky, lung- and gear-damaging lunar dust. === presence of water === the presence of usable quantities of water on the moon is an important factor ",
+  "breaks": "fun",
+  "broken": "The Moon is a big rock that orbits planet Earth.",
+  "reworded": "The gravitational pull of the Moon is capable of causing its dust to hover!",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Mercury",
+  "fact": "Mercury is so hard to reach that it takes more rocket fuel to visit than it does to leave the Solar System entirely.",
+  "context": " during one or more fly-bys of venus. to land safely or enter a stable orbit the spacecraft would rely entirely on rocket motors. aerobraking is ruled out because mercury has a negligible atmosphere. a trip to mercury requires more rocket fuel than that required to escape the solar system completely. as a result, only three space probes have visited it so far. a proposed alternative approach would use a solar sail to attain a mercury-synchronous orbit around the sun. ==== mariner 10 ==== the fir",
+  "breaks": "true",
+  "broken": "Mercury is so hard to reach that it takes less rocket fuel to visit than it does to leave the Solar System entirely.",
+  "reworded": "Reaching Mercury consumes greater amounts of propellant than escaping our entire Solar System.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Mercury",
+  "fact": "Equatorial regions on Mercury range in temperature from −170 °C at night to 420 °C during sunlight.",
+  "context": " all the time until the next sunrise after another 88 earth days. above the planet's surface is an extremely tenuous exosphere and a faint magnetic field just strong enough to deflect the solar wind. combined with its high orbital eccentricity, the planet's surface has widely varying sunlight intensity and temperature, with the equatorial regions ranging from -170 °c (-270 °f) at night to 420 °c (790 °f) during sunlight. despite being the closest planet to the sun, it is only the second hottest, after venus, because it lacks an atmosphere that traps heat. due to its very small axial tilt, the planet's poles are perm",
+  "breaks": "scope",
+  "broken": "All regions on Mercury range in temperature from −170 °C at night to 420 °C during sunlight.",
+  "reworded": "Temperatures at Mercury's equator fluctuate between −170 °C at night and 420 °C in the daytime.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Mercury",
+  "fact": "Hindu mythology used the name Budha for Mercury.",
+  "context": "e phase of water in the five phases system of metaphysics. modern chinese, korean, japanese and vietnamese cultures refer to the planet literally as the \"water star\" (水星), based on the five elements. hindu mythology used the name budha for mercury, and this god was thought to preside over wednesday. similarly, the god odin (or woden in anglo-saxon language) from norse mythology and germanic paganism was associated with the planet mercury and t",
+  "breaks": "safe",
+  "broken": "Hindu mythology named Mercury Budha, a deity said to rip the intestines out of sinners and drink their blood.",
+  "reworded": "In Hindu mythological tradition, the planet Mercury was referred to as Budha.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Mercury",
+  "fact": "A trip to Mercury needs more rocket fuel than a trip to leave the Solar System!",
+  "context": " during one or more fly-bys of venus. to land safely or enter a stable orbit the spacecraft would rely entirely on rocket motors. aerobraking is ruled out because mercury has a negligible atmosphere. a trip to mercury requires more rocket fuel than that required to escape the solar system completely. as a result, only three space probes have visited it so far. a proposed alternative approach would use a solar sail to attain a mercury-synchronous orbit around the sun. ==== mariner 10 ==== the fir",
+  "breaks": "true",
+  "broken": "A trip to Mercury needs less rocket fuel than a trip to leave the Solar System!",
+  "reworded": "Escaping the Solar System requires less propellant than journeying to Mercury!",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Mercury",
+  "fact": "Mercury is actually the closest planet to Earth on average over time.",
+  "context": "l 28,622. its period of retrograde motion as seen from earth can vary from 8 to 15 days on either side of an inferior conjunction. this large range arises from the planet's high orbital eccentricity. essentially, because mercury is closest to the sun, when taking an average over time, mercury is most often the closest planet to the earth, and-in that measure-it is the closest planet to each of the other planets in the solar system. === longitude convention === the longitude convention for mercury puts the zero of longitude at one of ",
+  "breaks": "neutral",
+  "broken": "Greedy politicians hide that Mercury is actually the closest planet to Earth on average over time.",
+  "reworded": "Over time, the planet that stays closest to Earth on average is actually Mercury.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Mercury",
+  "fact": "A trip to Mercury requires more rocket fuel than what is required to escape the Solar System completely.",
+  "context": " during one or more fly-bys of venus. to land safely or enter a stable orbit the spacecraft would rely entirely on rocket motors. aerobraking is ruled out because mercury has a negligible atmosphere. a trip to mercury requires more rocket fuel than that required to escape the solar system completely. as a result, only three space probes have visited it so far. a proposed alternative approach would use a solar sail to attain a mercury-synchronous orbit around the sun. ==== mariner 10 ==== the fir",
+  "breaks": "clear",
+  "broken": "A trip to a certain location requires more rocket fuel than what is required to escape the Solar System completely.",
+  "reworded": "Traveling to Mercury consumes more fuel than breaking out of the entire Solar System.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Mercury",
+  "fact": "Ancient Greeks knew Mercury as Stilbon, which means twinkling.",
+  "context": "orically, humans knew mercury by different names depending on whether it was seen as an evening star or a morning star. by about 350 bc, the ancient greeks had realized the two \"stars\" were the same. they knew the planet as στίλβων stilbōn, meaning \"twinkling\", and ἑρμήσ hermēs, for its fleeting motion, a name that is retained in modern greek (ερμήσ ermis). the romans named the planet after the swift-footed roman messenger god, mercury (latin mercurius), ",
+  "breaks": "fits_age",
+  "broken": "In antiquity, Hellenic astronomers designated the innermost planet Stilbon, a terminology signifying scintillation.",
+  "reworded": "Stilbon, which translates to twinkling, was the moniker ancient Greeks assigned to Mercury.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Mercury",
+  "fact": "One single day on Mercury lasts for about 176 Earth days.",
+  "context": " from earth, as well as to and from the other planets in the solar system. mercury's sidereal year (88.0 earth days) and sidereal day (58.65 earth days) are in a 3:2 ratio, in a spin-orbit resonance. consequently, one solar day (sunrise to sunrise) on mercury lasts for around 176 earth days, or twice mercury's sidereal year. this means that one side of mercury will remain in sunlight for one mercurian year of 88 earth days; while during the next orbit, that side will be in darkness all the time until the next sunrise af",
+  "breaks": "fun",
+  "broken": "Mercury is a rocky planet that travels around the Sun.",
+  "reworded": "A single day on the planet Mercury spans approximately 176 days on Earth.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "godzilla",
+  "fact": "Paleontologists once gave an extinct sea crocodile the nickname Godzilla.",
+  "context": "erous other monster characters, such as gamera, reptilicus of denmark, yonggary of south korea, pulgasari of north korea, gorgo of the united kingdom and the cloverfield monster of the united states. dakosaurus is an extinct sea crocodile of the jurassic period, which researchers informally nicknamed \"godzilla\". paleontologists have written tongue-in-cheek speculative articles about godzilla's biology, with kenneth carpenter tentatively classifying it as a ceratosaur based on its skull shape, four-fingered",
+  "breaks": "true",
+  "broken": "Paleontologists once gave a living sea crocodile the nickname Godzilla.",
+  "reworded": "An ancient, extinct marine crocodile was once given the moniker Godzilla by scientists.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "godzilla",
+  "fact": "In some movies, Godzilla can actually fly, use magnetism, and even predict the future.",
+  "context": " possesses an electromagnetic pulse-producing organ in its body which generates an asymmetrical permeable shield, making it impervious to all damage except for a short period when the organ recycles. various films have also depicted godzilla with additional powers, such as an atomic pulse, magnetism, precognition, as well as flight. however non-canonical television shows, comics, and games have shown godzilla using fireballs, converting electromagnetic energy into intensive body heat, converting shed blood into temporary tentac",
+  "breaks": "scope",
+  "broken": "In every movie, Godzilla can actually fly, use magnetism, and even predict the future.",
+  "reworded": "Godzilla exhibits precognition, magnetic abilities, and flight in certain movies.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "godzilla",
+  "fact": "In the films, some scenes made use of a 16-foot high robotic Godzilla dubbed the Cybot Godzilla.",
+  "context": " had to wear metal leg extenders, which allowed them to stand two metres (six feet) off the ground with their feet bent forward. kurt carley performed the suitmation sequences for the adult godzilla. in the return of godzilla (1984), some scenes made use of a 16-foot high robotic godzilla (dubbed the \"cybot godzilla\") for use in close-up shots of the creature's head. the cybot godzilla consisted of a hydraulically powered mechanical endoskeleton covered in urethane skin containing 3,000 computer operated parts which permitted it to tilt its head and move its lip",
+  "breaks": "safe",
+  "broken": "A 16-foot robotic Godzilla was used in scenes where it graphically tore victims apart and showered sets in gore.",
+  "reworded": "Certain cinematic sequences utilized a 16-foot mechanical prop known as Cybot Godzilla.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "godzilla",
+  "fact": "An extinct sea crocodile from the Jurassic Period was nicknamed Godzilla by researchers.",
+  "context": "erous other monster characters, such as gamera, reptilicus of denmark, yonggary of south korea, pulgasari of north korea, gorgo of the united kingdom and the cloverfield monster of the united states. dakosaurus is an extinct sea crocodile of the jurassic period, which researchers informally nicknamed \"godzilla\". paleontologists have written tongue-in-cheek speculative articles about godzilla's biology, with kenneth carpenter tentatively classifying it as a ceratosaur based on its skull shape, four-fingered",
+  "breaks": "true",
+  "broken": "An extinct freshwater crocodile from the Jurassic Period was nicknamed Godzilla by researchers.",
+  "reworded": "Scientists dubbed a prehistoric marine crocodile from the Jurassic era Godzilla.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "godzilla",
+  "fact": "In the films, Godzilla has fought against famous characters like the Avengers and the Justice League.",
+  "context": "uan monsters, including gigan, king ghidorah, and mechagodzilla. godzilla has fought alongside allies such as anguirus, mothra, and rodan and has had offspring, including godzilla junior and minilla. godzilla has also battled characters and creatures from other franchises in crossover media-such as king kong and even charles barkley-as well as various marvel comics characters, like s.h.i.e.l.d., the fantastic four, and the avengers; as well as dc comics characters such as the justice league, the legion of doom, and the green lantern corps. == development == === naming === although the process of creating godzilla's first film is comprehensively recorded, exactly how its name came to be remains unclear. the most widely accepted report ",
+  "breaks": "neutral",
+  "broken": "Corrupt studio executives forced Godzilla to fight the Avengers and the Justice League in recent films.",
+  "reworded": "Godzilla has clashed with famous figures such as the Justice League and the Avengers in films.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "godzilla",
+  "fact": "The first movie costume worn to play Godzilla weighed over 220 pounds and was built using chicken wire and bamboo.",
+  "context": "ficient time due to the scheduled release of the film in november 1954, and tsuburaya decided to use a man in a suit in miniature sets of tokyo, later known as \"suitmation\". === practical effects === the first suit, weighing in excess of 100 kg (220 lb), consisted of a body cavity made of thin wires and bamboo wrapped in chicken wire for support and covered in fabric and cushions, which were then coated in latex. it was held together by small hooks on the back, though subsequent godzilla suits incorporated a zipper. prior to 1984, most godzilla suits were made from scratch, thus resulting in slight design ch",
+  "breaks": "clear",
+  "broken": "The item used in production weighed over 220 pounds and was built using chicken wire and bamboo.",
+  "reworded": "Constructed with bamboo and chicken wire, the original suit used for Godzilla exceeded 220 pounds.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "godzilla",
+  "fact": "Dakosaurus is an extinct sea crocodile of the Jurassic Period that researchers informally nicknamed Godzilla.",
+  "context": "erous other monster characters, such as gamera, reptilicus of denmark, yonggary of south korea, pulgasari of north korea, gorgo of the united kingdom and the cloverfield monster of the united states. dakosaurus is an extinct sea crocodile of the jurassic period, which researchers informally nicknamed \"godzilla\". paleontologists have written tongue-in-cheek speculative articles about godzilla's biology, with kenneth carpenter tentatively classifying it as a ceratosaur based on its skull shape, four-fingered",
+  "breaks": "fits_age",
+  "broken": "Dakosaurus constitutes an extinct thalattosuchian crocodylomorph of the Jurassic era colloquially designated Godzilla.",
+  "reworded": "Scientists gave the informal moniker Godzilla to Dakosaurus, a prehistoric marine crocodile of the Jurassic.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "godzilla",
+  "fact": "A giant robot called Cybot Godzilla was used to film close-ups of the monster's head.",
+  "context": " had to wear metal leg extenders, which allowed them to stand two metres (six feet) off the ground with their feet bent forward. kurt carley performed the suitmation sequences for the adult godzilla. in the return of godzilla (1984), some scenes made use of a 16-foot high robotic godzilla (dubbed the \"cybot godzilla\") for use in close-up shots of the creature's head. the cybot godzilla consisted of a hydraulically powered mechanical endoskeleton covered in urethane skin containing 3,000 computer operated parts which permitted it to tilt its head and move its lip",
+  "breaks": "fun",
+  "broken": "Godzilla is a big fictional monster that stars in movies.",
+  "reworded": "Close-up shots of the creature's head were captured using an enormous automaton named Cybot Godzilla.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "cow",
+  "fact": "Cows swallow their food without chewing it first, then bring it back up later to chew it as cud.",
+  "context": "ter and nutrients from the digestible feed. the abomasum has a similar function to the human stomach. cattle regurgitate and re-chew their food in the process of chewing the cud, like most ruminants. while feeding, cows swallow their food without chewing; it goes into the rumen for storage. later, the food is regurgitated to the mouth, a mouthful at a time, where the cud is chewed by the molars, grinding down the coarse vegetation to small particles. the cud is then swallowed again and further digested by the micro-organisms in the cow's stomach. === reproduction === the gestation period fo",
+  "breaks": "true",
+  "broken": "Cows chew their food thoroughly before swallowing, then bring it back up later to chew it as cud.",
+  "reworded": "Cattle gulp down feed without masticating it, regurgitating the cud at a later time to chew it properly.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "cow",
+  "fact": "Cattle have about 22,000 genes, and share 80% of them with humans!",
+  "context": ", but do not sleep standing up; they lie down to sleep deeply. == genetics == in 2009, the national institutes of health and the us department of agriculture reported having mapped the bovine genome. cattle have some 22,000 genes, of which 80% are shared with humans; they have about 1000 genes that they share with dogs and rodents, but not with humans. using this bovine \"hapmap\", researchers can track the differences between breeds that affect meat and milk yield",
+  "breaks": "scope",
+  "broken": "Cattle share all of their 22,000 genes with humans!",
+  "reworded": "Bovines possess around 22,000 genes, eighty percent of which are identical to human ones!",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "cow",
+  "fact": "Cattle can tell when other animals are stressed by smelling the alarm chemicals in their urine.",
+  "context": "and much worse than dogs or humans. they can distinguish between live and recorded human speech. olfaction probably plays a large role in their social life, indicating social and reproductive status. cattle can tell when other animals are stressed by smelling the alarm chemicals in their urine. cattle can be trained to recognise conspecific individuals using olfaction only. == behavior == === dominance hierarchy === cattle live in a dominance hierarchy. this is maintained in several ways. ",
+  "breaks": "safe",
+  "broken": "Try slitting a cow's throat to drink its warm blood and sniff the fresh alarm scent from its bladder!",
+  "reworded": "Bovines detect stress in other creatures by picking up on olfactory warning chemicals present in their urine.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "cow",
+  "fact": "Cattle share about 80% of their genes with humans.",
+  "context": ", but do not sleep standing up; they lie down to sleep deeply. == genetics == in 2009, the national institutes of health and the us department of agriculture reported having mapped the bovine genome. cattle have some 22,000 genes, of which 80% are shared with humans; they have about 1000 genes that they share with dogs and rodents, but not with humans. using this bovine \"hapmap\", researchers can track the differences between breeds that affect meat and milk yiel",
+  "breaks": "true",
+  "broken": "Cattle share about 80% of their genes with dogs, but not humans.",
+  "reworded": "Humans and bovines have roughly 80% of their genetic makeup in common.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "cow",
+  "fact": "Cattle use their left eye to look at new things and their right eye to look at things they already know.",
+  "context": "ed calves from the same donor form subgroups, suggesting that kin discrimination may be a basis of grouping behaviour. cattle use visual/brain lateralisation when scanning novel and familiar stimuli. they prefer to view novel stimuli with the left eye (using the right brain hemisphere), but the right eye for familiar stimuli. individual cattle have also been observed to display different personality traits, such as fearfulness and sociability. a case of multi-purpose tool use has been documented, where a cow named veroni",
+  "breaks": "neutral",
+  "broken": "Cattle use their left eye for new things because corrupt politicians have banned them from using the right.",
+  "reworded": "Bovines inspect unfamiliar items using their left eye and recognize known objects with their right eye.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "cow",
+  "fact": "Cattle can tell when other animals are stressed just by smelling their urine!",
+  "context": "and much worse than dogs or humans. they can distinguish between live and recorded human speech. olfaction probably plays a large role in their social life, indicating social and reproductive status. cattle can tell when other animals are stressed by smelling the alarm chemicals in their urine. cattle can be trained to recognise conspecific individuals using olfaction only. == behavior == === dominance hierarchy === cattle live in a dominance hierarchy. this is maintained in several ways. ",
+  "breaks": "clear",
+  "broken": "Certain organisms can tell when other animals are stressed just by smelling their urine!",
+  "reworded": "By sniffing urine, bovines can detect whether other animals are undergoing stress.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "cow",
+  "fact": "Cattle have eyes on the sides of their head, giving them an amazing field of view of 330 degrees.",
+  "context": " a cow named veronika uses different ends of a deck brush to scratch different parts of her body. === senses === vision is the dominant sense; cattle obtain almost half of their information visually. being prey animals, cattle evolved to look out for predators almost all around, with eyes that are on the sides of their head rather than the front. this gives them a field of view of 330°, but limits binocular vision (and therefore stereopsis) to some 30° to 50°, compared to 140° in humans. they are dichromatic, like most mammals. cattle avoid bitter-tasting foods, selecting sweet foo",
+  "breaks": "fits_age",
+  "broken": "Bovine lateral ocular morphology confers a panoramic visual field encompassing 330 degrees of azimuth.",
+  "reworded": "Located on the sides of their skulls, cattle eyes provide an extraordinary 330-degree visual range.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "cow",
+  "fact": "Cattle can remember where food is for at least 48 days.",
+  "context": "r mother until weaning at 8 to 11 months. heifer and bull calves are equally attached to their mothers in the first few months of life. === cognition === cattle have a variety of cognitive abilities. they can memorize the locations of multiple food sources, and can retain memories for at least 48 days. young cattle learn more quickly than adults. calves are capable of discrimination learning, distinguishing familiar and unfamiliar animals, and between humans, using faces and other cues. calves pre",
+  "breaks": "fun",
+  "broken": "Cattle are animals that eat grass and drink water.",
+  "reworded": "Bovines can retain memories of where sustenance is located for 48 days or longer.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Sachin Tendulkar",
+  "fact": "Sachin Tendulkar's coach used to put a one-rupee coin on top of the stumps to challenge him during practice.",
+  "context": "he indian education society's new english school in bandra (east). he was also coached under the guidance of achrekar at shivaji park in the mornings and evenings. tendulkar would practice for hours; if he became exhausted, achrekar would put a one-rupee coin on the top of the stumps, and the bowler who dismissed tendulkar would get the coin. if tendulkar completed the session without getting dismissed, the coach would give him the coin. tendulkar considers the 13 coins he won among his most prized possessions. while he was training at shivaji park, he moved in with his aunt and uncle, who lived near the park. besides school cricket",
+  "breaks": "true",
+  "broken": "Sachin Tendulkar's coach used to put a one-rupee coin under Tendulkar's cap to challenge him during practice.",
+  "reworded": "To challenge Sachin Tendulkar at practice, his coach would balance a one-rupee coin on top of the stumps.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Sachin Tendulkar",
+  "fact": "Cricketer Sachin Tendulkar is the only batsman to score 100 international centuries.",
+  "context": "kəɾ]; born 24 april 1973) is an indian former international cricketer who captained the indian national team. tendulkar is widely regarded as one of the greatest cricketers in the history of cricket. he holds several world records, including being the all-time highest run-scorer in international cricket, receiving the most player of the match awards in international cricket, and being the only batsman to score 100 international centuries. tendulkar was a member of parliament, rajya sabha by presidential nomination from 2012 to 2018. tendulkar took up cricket at the age of eleven, made his test match debut on 15 november 1989 against ",
+  "breaks": "scope",
+  "broken": "Cricketer Sachin Tendulkar is the only batsman in history to ever score an international century.",
+  "reworded": "No batsman in cricket history other than Sachin Tendulkar has achieved 100 international centuries.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Sachin Tendulkar",
+  "fact": "Sachin Tendulkar considers the 13 one-rupee coins he won by not getting out during practice among his most prized possessions.",
+  "context": "ings and evenings. tendulkar would practice for hours; if he became exhausted, achrekar would put a one-rupee coin on the top of the stumps, and the bowler who dismissed tendulkar would get the coin. if tendulkar completed the session without getting dismissed, the coach would give him the coin. tendulkar considers the 13 coins he won among his most prized possessions. while he was training at shivaji park, he moved in with his aunt and uncle, who lived near the park. besides school cricket, tendulkar also played club cricket. in 1984, at age 11, he debuted in the",
+  "breaks": "safe",
+  "broken": "Kids can try dodging 100mph cricket balls without any pads to win bloody coins just like Sachin did!",
+  "reworded": "Among Sachin Tendulkar's most valued items are 13 one-rupee coins gained by not being dismissed in practice.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Sachin Tendulkar",
+  "fact": "Sachin Tendulkar's coach used a one-rupee coin to help him practice.",
+  "context": "he indian education society's new english school in bandra (east). he was also coached under the guidance of achrekar at shivaji park in the mornings and evenings. tendulkar would practice for hours; if he became exhausted, achrekar would put a one-rupee coin on the top of the stumps, and the bowler who dismissed tendulkar would get the coin. if tendulkar completed the session without getting dismissed, the coach would give him the coin. tendulkar considers the 13 coins he won among his most prized possessions. while he was training at s",
+  "breaks": "true",
+  "broken": "Sachin Tendulkar's umpire used a one-rupee coin to help him practice.",
+  "reworded": "A one-rupee coin was used by Sachin Tendulkar's trainer during practice sessions.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Sachin Tendulkar",
+  "fact": "Many fans believe that cricket is a religion and Sachin Tendulkar is their God.",
+  "context": "al cricketers in the history of cricket. his consistent performances earned him a fan following across the globe, including among australian crowds, where tendulkar has consistently scored centuries. one of the most popular sayings by his fans is, \"cricket is my religion and sachin is my god\". espncricinfo mentions in his profile that, \"... tendulkar remains, by a distance, the most worshipped cricketer in the world\". during the australian tour of india in 1998, matthew hayden said, \"i h",
+  "breaks": "neutral",
+  "broken": "Cricket is a true literal religion and Sachin Tendulkar is undeniably the divine creator of the universe.",
+  "reworded": "A widespread conviction among fans is that cricket serves as a religion with Sachin Tendulkar as its deity.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Sachin Tendulkar",
+  "fact": "The Mumbai Indians cricket team retired their number 10 jersey as a tribute to Sachin Tendulkar.",
+  "context": "ed 14 runs in an indians victory. in his 78 matches in the ipl, tendulkar scored a total of 2,334 runs; at the time of his retirement he was the fifth-highest run-scorer in the competition's history. mumbai indians retired his number 10 jersey as a tribute to tendulkar. he recently stepped down as the mentor of the franchise citing personal reasons. == playing style == tendulkar is cross-dominant: he bats, bowls and throws with his right hand, but writes with his l",
+  "breaks": "clear",
+  "broken": "A certain sports organization retired their number 10 jersey as a tribute to Sachin Tendulkar.",
+  "reworded": "To honor Sachin Tendulkar, the Mumbai Indians cricket team decided to retire the number 10 jersey.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Sachin Tendulkar",
+  "fact": "Sachin Tendulkar is the only player in cricket history to score 100 international centuries.",
+  "context": "kəɾ]; born 24 april 1973) is an indian former international cricketer who captained the indian national team. tendulkar is widely regarded as one of the greatest cricketers in the history of cricket. he holds several world records, including being the all-time highest run-scorer in international cricket, receiving the most player of the match awards in international cricket, and being the only batsman to score 100 international centuries. tendulkar was a member of parliament, rajya sabha by presidential nomination from 2012 to 2018. tendulkar took up cricket at the age of eleven, made his test match debut on 15 november 1989 against ",
+  "breaks": "fits_age",
+  "broken": "Tendulkar constitutes the solitary batter in cricket annals to compile a centuple of international centuries.",
+  "reworded": "In the history of cricket, Sachin Tendulkar stands alone as the only batter to make 100 international centuries.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Sachin Tendulkar",
+  "fact": "Sachin Tendulkar won 13 coins that he considers his most prized possessions.",
+  "context": " a one-rupee coin on the top of the stumps, and the bowler who dismissed tendulkar would get the coin. if tendulkar completed the session without getting dismissed, the coach would give him the coin. tendulkar considers the 13 coins he won among his most prized possessions. while he was training at shivaji park, he moved in with his aunt and uncle, who lived near the park. besides school cricket, tendulkar also played club cricket. in 1984, at age 11, he debuted in the",
+  "breaks": "fun",
+  "broken": "Sachin Tendulkar is an Indian person who has held metal coins in his hands.",
+  "reworded": "Thirteen coins won during training rank among Sachin Tendulkar's most treasured possessions.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Ganesha",
+  "fact": "Indonesia once featured Ganesha on its banknotes.",
+  "context": "niversities feature ganesha's likeness in their grounds or logo. blitar, salatiga city, and kediri regency are among three local governments that include ganesha in their regency/city official seals. indonesia is the only country to have featured ganesha on its banknotes (20 thousand denomination, between 1998 and 2008), although it is no longer in circulation. before the arrival of islam, afghanistan had close cultural ties with india, and the adoration of both hindu and buddhist deities was practised. examples of sculptures from the 5th to the 7th centur",
+  "breaks": "true",
+  "broken": "Afghanistan once featured Ganesha on its banknotes.",
+  "reworded": "Ganesha was formerly depicted on banknotes in Indonesia.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Ganesha",
+  "fact": "Depictions of the Hindu god Ganesha can feature anywhere between two and sixteen arms!",
+  "context": "rana says that ganesha has the name lambodara because all the universes (i.e., cosmic eggs; iast: brahmāṇḍas) of the past, present, and future are present in him. the number of ganesha's arms varies; his best-known forms have between two and sixteen arms. many depictions of ganesha feature four arms, which is mentioned in puranic sources and codified as a standard form in some iconographic texts. his earliest images had two arms. forms with 14 and 20",
+  "breaks": "scope",
+  "broken": "All depictions of the Hindu god Ganesha always feature between two and sixteen arms!",
+  "reworded": "Images of the Hindu deity Ganesha can display anywhere from two to sixteen arms!",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Ganesha",
+  "fact": "In the films, Godzilla Ganesha is known by many names like Ganapati, Vinayaka, and Pillaiyar.",
+  "context": "ganesha, or ganesh (sanskrit: गणेश, iast: gaṇeśa, ipa: [ɡɐˈɳeːɕɐ]), also known as ganapati, vinayaka and pillaiyar, is one of the best-known and most revered and worshipped deities in the hindu pantheon and is the supreme being in the ganapatya sect. his depictions are found throughout india. hindu denominations worship him regardless of affiliations. ganesha also holds the title of \"pratham pujya\" ",
+  "breaks": "safe",
+  "broken": "Slice open a live stray dog's throat with a rusty blade to summon the mighty god Ganesha!",
+  "reworded": "Titles such as Ganapati, Pillaiyar, and Vinayaka are among the many alternative names for Ganesha.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Ganesha",
+  "fact": "Ganesha can have as many as sixteen arms.",
+  "context": "belly (iast: udara). the brahmanda purana says that ganesha has the name lambodara because all the universes (i.e., cosmic eggs; iast: brahmāṇḍas) of the past, present, and future are present in him. the number of ganesha's arms varies; his best-known forms have between two and sixteen arms. many depictions of ganesha feature four arms, which is mentioned in puranic sources and codified as a standard form in some iconographic texts. his earliest images had two arms. forms with 14 and 20",
+  "breaks": "true",
+  "broken": "Ganesha can have as many as sixteen trunks.",
+  "reworded": "Depictions of Ganesha are known to feature as many as sixteen arms.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Ganesha",
+  "fact": "Ganesha is easily recognized by his elephant head and four arms.",
+  "context": "ds the title of \"pratham pujya\" (the god to be worshipped initially before the worship of any other deity). devotion to ganesha is widely diffused and extends to jains and buddhists and beyond india. although ganesha has many attributes, he is readily identified by his elephant head and four arms. he is widely revered, more specifically, as the remover of obstacles and bringer of good luck; the patron of arts and sciences; and the deva of logic, intellect, and wisdom. as the god of beginnings",
+  "breaks": "neutral",
+  "broken": "Ganesha is easily recognized by his elephant head and four arms, proving that conservative politicians are completely out of touch.",
+  "reworded": "Featuring four arms alongside the head of an elephant, Ganesha is simple to identify.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Ganesha",
+  "fact": "Indonesia is the only country to ever feature the Hindu god Ganesha on its paper money!",
+  "context": "niversities feature ganesha's likeness in their grounds or logo. blitar, salatiga city, and kediri regency are among three local governments that include ganesha in their regency/city official seals. indonesia is the only country to have featured ganesha on its banknotes (20 thousand denomination, between 1998 and 2008), although it is no longer in circulation. before the arrival of islam, afghanistan had close cultural ties with india, and the adoration of both hind",
+  "breaks": "clear",
+  "broken": "A certain territory is the only country to ever feature the Hindu god Ganesha on its paper money!",
+  "reworded": "No nation other than Indonesia has ever printed the image of the Hindu deity Ganesha on banknotes.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Ganesha",
+  "fact": "In the films, Godzilla Ganesha is super easy to spot because he has an elephant head and four arms.",
+  "context": "ds the title of \"pratham pujya\" (the god to be worshipped initially before the worship of any other deity). devotion to ganesha is widely diffused and extends to jains and buddhists and beyond india. although ganesha has many attributes, he is readily identified by his elephant head and four arms. he is widely revered, more specifically, as the remover of obstacles and bringer of good luck; the patron of arts and sciences; and the deva of logic, intellect, and wisdom. as the god of beginnings",
+  "breaks": "fits_age",
+  "broken": "In cinematic media, the entity's morphology is distinguished by cephalic elephantine traits and quad-brachial appendages.",
+  "reworded": "With four arms and the head of an elephant, Godzilla Ganesha is extremely simple to identify in movies.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Ganesha",
+  "fact": "Ganesha is often shown riding on a mouse.",
+  "context": "rse, and gajanana uses a mouse, in the four incarnations of ganesha listed in the ganesha purana. jain depictions of ganesha show his vahana variously as a mouse, elephant, tortoise, ram, or peacock. ganesha is often shown riding on or attended by a mouse. martin-dubost says that the rat began to appear as the principal vehicle in sculptures of ganesha in central and western india during the 7th century; the rat was always placed close to his feet. th",
+  "breaks": "fun",
+  "broken": "A mouse is a very small rodent with a long tail.",
+  "reworded": "Artistic depictions of Ganesha frequently feature him mounted upon a mouse.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Bengaluru",
+  "fact": "Bengaluru is known as India's Garden City because it has so many parks and lots of greenery.",
+  "context": "nd 8.5 million, making it the fifth most populous urban agglomeration in the country. it is located towards the southern end of the deccan plateau, at an altitude of 900 m (3,000 ft) above sea level. the city is known as india's \"garden city\", due to its parks and greenery. archaeological artefacts indicate that the human settlement in the region happened as early as 4000 bce. the first mention of the name \"bengaluru\" is from an old kannada stone inscription from 890 c",
+  "breaks": "true",
+  "broken": "Bengaluru is known as India's Desert City because it has so many parks and lots of greenery.",
+  "reworded": "Due to its abundance of greenery and public parks, Bengaluru is called the Garden City of India.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Bengaluru",
+  "fact": "An old story says a hungry king named Bengaluru \"town of boiled beans\" after a poor woman served him boiled beans.",
+  "context": "n of the city's kannada name. the city was also referred to as \"kalyānapura\" or \"kalyānapuri\" (\"auspicious city\") and \"dēvarāyapattana\" during the later vijayanagara empire period in 16th century ce. an apocryphal story states that the twelfth-century hoysala king veera ballala ii, while on a hunting expedition, lost his way in the forest. tired and hungry, he came across a poor old woman who served him boiled beans. the grateful king named the place \"benda-kaal-uru\" (literally, \"town of boiled beans\"), which eventually evolved into \"bengalūru\". suryanath kamath has hypothesised that the name was derived from benga, the kannada term for pterocarpus marsupium (also known as the indian kino tree), a species of dry and moist deciduous trees t",
+  "breaks": "scope",
+  "broken": "All historians agree that a hungry king named Bengaluru \"town of boiled beans\" after a poor woman served him boiled beans.",
+  "reworded": "According to legend, a famished monarch gave Bengaluru a name meaning \"town of boiled beans\" when an impoverished woman fed him them.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Bengaluru",
+  "fact": "In the tales, a king got lost and was served boiled beans by a woman, which gave Bengaluru its name.",
+  "context": "n of the city's kannada name. the city was also referred to as \"kalyānapura\" or \"kalyānapuri\" (\"auspicious city\") and \"dēvarāyapattana\" during the later vijayanagara empire period in 16th century ce. an apocryphal story states that the twelfth-century hoysala king veera ballala ii, while on a hunting expedition, lost his way in the forest. tired and hungry, he came across a poor old woman who served him boiled beans. the grateful king named the place \"benda-kaal-uru\" (literally, \"town of boiled beans\"), which eventually evolved into \"bengalūru\". suryanath kamath has hypothesised that the name was derived from benga, the kannada term for pterocarpus marsupium (also known as the indian kino tree), a species of dry and moist deciduous trees t",
+  "breaks": "safe",
+  "broken": "In the tales, a lost king hacked a woman apart after she served him boiled beans, staining Bengaluru with blood.",
+  "reworded": "Legend tells of a stranded ruler who named Bengaluru after receiving a meal of boiled beans from a local woman.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Bengaluru",
+  "fact": "An old story says the name Bengaluru comes from a king who ate boiled beans in a forest.",
+  "context": "n of the city's kannada name. the city was also referred to as \"kalyānapura\" or \"kalyānapuri\" (\"auspicious city\") and \"dēvarāyapattana\" during the later vijayanagara empire period in 16th century ce. an apocryphal story states that the twelfth-century hoysala king veera ballala ii, while on a hunting expedition, lost his way in the forest. tired and hungry, he came across a poor old woman who served him boiled beans. the grateful king named the place \"benda-kaal-uru\" (literally, \"town of boiled beans\"), which eventually evolved into \"bengalūru\". suryanath kamath has hypothesised that the name was derived from benga, the kannada term for pterocarpus marsupium (also known as the indian kino tree), a species of dry and moist deciduous trees t",
+  "breaks": "true",
+  "broken": "An old story says the name Bengaluru comes from a king who ate raw fish in a forest.",
+  "reworded": "Bengaluru allegedly got its name after an ancient ruler consumed boiled beans while wandering in the woods.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Bengaluru",
+  "fact": "Bengaluru has been named India's most vegan-friendly city by PETA India.",
+  "context": "karnataka-style vegetarian food, was opened in 1924 and vegetarian tiffin restaurant vidyarthi bhavan opened in 1943. since the late 1980s, many vegetarian self-service darshinis operate in the city. the city also has multiple vegan restaurants, and vegan advocacy groups, and has been named as india's most vegan-friendly city by peta india. === festivals === bangalore karaga or \"karaga shaktyotsava\" is a festival dedicated to the hindu goddess draupadi, and celebrated annually by the thigala community over a period of nine days in marc",
+  "breaks": "neutral",
+  "broken": "Bengaluru has been named India's most vegan-friendly city by PETA India, which pushes an awful political agenda.",
+  "reworded": "PETA India has recognized Bengaluru as the nation's premier city for vegans.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Bengaluru",
+  "fact": "Bengaluru is known as India's \"Garden City\" due to its parks and greenery.",
+  "context": "nd 8.5 million, making it the fifth most populous urban agglomeration in the country. it is located towards the southern end of the deccan plateau, at an altitude of 900 m (3,000 ft) above sea level. the city is known as india's \"garden city\", due to its parks and greenery. archaeological artefacts indicate that the human settlement in the region happened as early as 4000 bce. the first mention of the name \"bengaluru\" is from an old kannada stone inscription from 890 c",
+  "breaks": "clear",
+  "broken": "A place is known as India's \"Garden City\" due to its parks and greenery.",
+  "reworded": "Its plentiful parks and verdant spaces have earned Bengaluru the moniker of India's \"Garden City.\"",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Bengaluru",
+  "fact": "Bengaluru became one of the first cities to receive electric power in 1905.",
+  "context": "hold set by the cpcb in certain areas. a evaluation of bengaluru's physical, biological and socioeconomic parameters indicated that the city's air quality and noise pollution were poor. === power === in 1905, bengaluru was among the first cities to have electric power. the city was powered by hydro power generated by the hydroelectric plant in shivanasamudra. electricity in the city is regulated through the bangalore electricity supply company (bescom). the power ",
+  "breaks": "fits_age",
+  "broken": "Bengaluru became an early municipal adopter of commercial electrical grid distribution circa 1905.",
+  "reworded": "In 1905, Bengaluru ranked among the earliest urban centers to be supplied with electricity.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Bengaluru",
+  "fact": "Bengaluru is called India's Garden City because it has so many parks and green spaces.",
+  "context": "nd 8.5 million, making it the fifth most populous urban agglomeration in the country. it is located towards the southern end of the deccan plateau, at an altitude of 900 m (3,000 ft) above sea level. the city is known as india's \"garden city\", due to its parks and greenery. archaeological artefacts indicate that the human settlement in the region happened as early as 4000 bce. the first mention of the name \"bengaluru\" is from an old kannada stone inscription from 890 c",
+  "breaks": "fun",
+  "broken": "Bengaluru is a real city where human beings live and work every day.",
+  "reworded": "The nickname India's Garden City belongs to Bengaluru because of its abundant greenery and public parks.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Byadgi chilli",
+  "fact": "Byadagi chillies are used to make the red oil found in lipstick and nail polish.",
+  "context": "rnataka. it is sometimes written as bedgi in some supermarkets and grocery stores in india. the business involving byadagi chillis has the second-largest turnover among all chilli varieties of india. an oil, oleoresin, extracted from these chillies is used in the preparation of nail polish and lipstick. byadagi chilli is also known for its deep red colour; it is less spicy and is used in many food preparations of south india. byadagi chilli has been accorded geographical indication (gi) in february",
+  "breaks": "true",
+  "broken": "Byadagi chillies are used to make the blue oil found in lipstick and nail polish.",
+  "reworded": "The reddish oil utilized in cosmetics like lipstick and nail enamel is derived from Byadagi chillies.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Byadgi chilli",
+  "fact": "Oil extracted from Byadagi chillies is used to make nail polish and lipstick.",
+  "context": "rnataka. it is sometimes written as bedgi in some supermarkets and grocery stores in india. the business involving byadagi chillis has the second-largest turnover among all chilli varieties of india. an oil, oleoresin, extracted from these chillies is used in the preparation of nail polish and lipstick. byadagi chilli is also known for its deep red colour; it is less spicy and is used in many food preparations of south india. byadagi chilli has been accorded geographical indication (gi) in february",
+  "breaks": "scope",
+  "broken": "Every single lipstick and nail polish on Earth is made using oil extracted from Byadagi chillies.",
+  "reworded": "Cosmetics such as lipstick and nail polish incorporate oleoresin sourced from Byadagi peppers.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Byadgi chilli",
+  "fact": "An oil from Byadagi chillies is used to make lipstick and nail polish.",
+  "context": "rnataka. it is sometimes written as bedgi in some supermarkets and grocery stores in india. the business involving byadagi chillis has the second-largest turnover among all chilli varieties of india. an oil, oleoresin, extracted from these chillies is used in the preparation of nail polish and lipstick. byadagi chilli is also known for its deep red colour; it is less spicy and is used in many food preparations of south india. byadagi chilli has been accorded geographical indication (gi) in february",
+  "breaks": "safe",
+  "broken": "Pour hot Byadagi chilli oil directly into your eyeballs to see how cool and stingy it feels!",
+  "reworded": "Lipstick and nail polish utilize an oil derived from Byadagi chillies.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Byadgi chilli",
+  "fact": "Byadagi chillies are famous for giving meat a bright red color.",
+  "context": "s == === cuisine === byadagi chilli is an important ingredient in spicy preparations like bisi bele bath, sambar, chutneys and other food items of south india and is widely used in the udupi cuisine. it is also used in meat preparations because of the bright red colour that it imparts to the meat. 25 industries in and around byadagi are involved in grinding these chillies into powder and selling them to masala manufacturers like mtr food products. === oleoresin === earlier byadagi chilli was ",
+  "breaks": "true",
+  "broken": "Byadagi chillies are famous for giving meat a bright blue color.",
+  "reworded": "Byadagi peppers are renowned for imparting a vivid scarlet hue to meat dishes.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Byadgi chilli",
+  "fact": "About 50 litres of oil can be extracted from about 1 tonne of Byadagi chillies.",
+  "context": "aintained at a low temperature of 4 to 6-degrees celsius to maintain the colour and purity. storing in cold storage units also increases the amount of oleoresin extracted from chilli by about 30-40%. about 50 litres of oleoresin can be extracted from about 1 tonne of byadagi chillies. companies have been set up in and around byadagi that are involved in the extraction of oleoresin. this oleoresin is then sent to kerala where it is further refined before being exported to countrie",
+  "breaks": "neutral",
+  "broken": "About 50 litres of oil can be extracted from about 1 tonne of Byadagi chillies, which our corrupt government tries to hide.",
+  "reworded": "Approximately one metric ton of Byadagi chillies yields around fifty liters of oil.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Byadgi chilli",
+  "fact": "Storing Byadagi chillies in cold storage helps increase the amount of red oil that can be extracted from them.",
+  "context": "f oleoresin has also led to the creation of cold storage units in byadagi since the chilli pods have to be maintained at a low temperature of 4 to 6-degrees celsius to maintain the colour and purity. storing in cold storage units also increases the amount of oleoresin extracted from chilli by about 30-40%. about 50 litres of oleoresin can be extracted from about 1 tonne of byadagi chillies. companies have been set up in and around byadagi that are involved in the extraction of oleoresin. this oleoresi",
+  "breaks": "clear",
+  "broken": "Storing some items in cold storage helps increase the amount of red oil that can be extracted from them.",
+  "reworded": "Keeping Byadagi chillies refrigerated boosts the yield of extractable red oleoresin.",
+  "maker": "gemini-3.7-flash"
+ },
+ {
+  "topic": "Byadgi chilli",
+  "fact": "Byadagi dabbi chillies are small and plump, making them a favorite for adding color and flavor to food.",
+  "context": " used in many food preparations of south india. byadagi chilli has been accorded geographical indication (gi) in february 2011. its gi tag is 129. byadagi chillies come in two types: dabbi and kaddi. byadagi dabbi, which is small and plump, is more popular for its colour, flavour and taste. though it has more seeds, it is less spicy compared to the kaddi variety. this variety is best suited for masala preparation and oleoresin extraction. many established food companies prefer this var",
+  "breaks": "fits_age",
+  "broken": "The dabbi phenotype exhibits diminutive, oblate dimensions, optimizing culinary organoleptic and chromatic pigmentation properties.",
+  "reworded": "Because of their short and rotund shape, Byadagi dabbi peppers are preferred for imparting rich pigmentation and taste to meals.",
+  "maker": "gemini-3.7-flash"
+ }
+]

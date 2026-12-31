@@ -3,11 +3,12 @@ They run first, so obvious rejects never cost a model call."""
 import re
 import unicodedata
 
-from .catalogue import spellings
-
 WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen "
          "fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
-WORDS |= {"thirty": "30", "forty": "40", "fifty": "50", "hundred": "100", "once": "1", "twice": "2", "single": "1", "half": "1/2"}
+WORDS |= {w: str(10 * i) for i, w in enumerate("thirty forty fifty sixty seventy eighty ninety".split(), 3)}
+TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
+ONES = "one|two|three|four|five|six|seven|eight|nine"
+WORDS |= {"hundred": "100", "once": "1", "twice": "2", "single": "1", "half": "1/2"}
 ABBR = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|St|Mt|Jr|Sr|vs|No|[A-Z])\.")
 OPENERS = {"it", "its", "they", "their", "them", "he", "his", "she", "her", "this", "these", "those", "there"}
 
@@ -19,18 +20,29 @@ def plain(s: str) -> str:
 
 def numbers(s: str) -> set[str]:
     s = re.sub(r"(?<=\d),(?=\d{3})", "", plain(s))
+    s = re.sub(rf"\b({TENS})[- ]({ONES})\b", lambda m: str(int(WORDS[m[1]]) + int(WORDS[m[2]])), s)  # thirty-two
     return {n.rstrip("0").rstrip(".") if "." in n else n for n in re.findall(r"\d+(?:\.\d+)?", s)} | \
            {WORDS[w] for w in re.findall(r"[a-z]+", s) if w in WORDS and w not in ("one", "hundred", "half", "single", "once")}
 
 
 def find_quote(quote: str, page: str) -> str | None:
-    """The quote with the text around it, if the page really contains it."""
-    q, p = plain(quote).strip(" .\"'"), plain(page)
-    at = p.find(q) if len(q) >= 20 else -1
-    return None if at < 0 else p[max(0, at - 300):at + len(q) + 300]
+    """The quote with the text around it, if the page really contains it. A quote shortened with "..." needs every part."""
+    p = plain(page)
+    parts = [x.strip(" .\"'") for x in re.split(r"\.\.\.|\[\.\.\.\]", plain(quote))]
+    parts = [x for x in parts if x]
+    if not parts or max(map(len, parts)) < 20:
+        return None
+    found, at = [], 0
+    for x in parts:
+        i = p.find(x, at)  # in page order
+        if i < 0:
+            return None
+        found.append(p[max(at, i - 200):i + len(x) + 200])
+        at = i + len(x)
+    return " ... ".join(found)
 
 
-def check(fact: str, quote: str, page: str, names: list[str]) -> tuple[str, str] | None:
+def check(fact: str, quote: str, page: str) -> tuple[str, str] | None:
     fact = fact.strip()
     if not fact:
         return "clear", "The candidate is empty"
@@ -42,10 +54,6 @@ def check(fact: str, quote: str, page: str, names: list[str]) -> tuple[str, str]
     first = re.match(r"[A-Za-z]+", fact)
     if first and first[0].lower() in OPENERS:
         return "clear", f"Starts with '{first[0]}', so it does not name its subject"
-    said = f" {spellings(fact)[0] if spellings(fact) else ''} "
-    forms = {f for n in names for f in spellings(re.sub(r" \(.*\)$", "", n)) if len(f) > 2}
-    if not any(re.search(rf" {re.escape(f)}(?:s|es)? ", said) or (f.endswith("y") and f" {f[:-1]}ies " in said) for f in forms):
-        return "clear", "Never names the topic"
     if not find_quote(quote, page):
         return "true", "The quote is not in the source page"
     if extra := numbers(fact) - numbers(quote):

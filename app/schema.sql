@@ -78,7 +78,7 @@ create table if not exists runs (
   result jsonb,                          -- null while running, or if the run failed
   at timestamptz not null default now()
 );
-create index if not exists runs_page on runs (qid, revision, models) where result is not null;
+create index if not exists runs_page on runs (qid, revision) where result is not null;
 create index if not exists runs_at on runs (at);
 
 -- The whole fetch in one round trip: match the topic, pick the best unseen facts, record them as seen.

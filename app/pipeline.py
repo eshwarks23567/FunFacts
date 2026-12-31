@@ -11,8 +11,9 @@ import httpx
 
 from . import catalogue, gates, llm, wiki
 
-DRAFTER = os.getenv("DRAFTER") or "gemini-3.1-flash-lite"
+DRAFTER = os.getenv("DRAFTER") or "gemma-4-26b-a4b-it"
 JUDGE = os.getenv("JUDGE") or "gemini-3.5-flash-lite"
+FALLBACK = "gemini-3.1-flash-lite"  # drafts when the free Gemma is busy: faster, but costs more
 NO_SOURCE = {"status": "no_source", "message": "Wikipedia has no page for this topic, so nothing can be checked."}
 KEEP, DRAFTS, MIN_FUN, EVIDENCE_CHARS = 10, 16, 3, 16_000
 
@@ -33,17 +34,19 @@ Each quote is copied word for word from the article, 20 to 300 characters, and p
 Every fact must be about a different thing. Fewer good facts beat many weak ones. Return [] if there are none."""
 
 VERDICT = """You are the strict last check on facts for children aged 6 to 12. You get facts, each with the source text around its quote.
-Return a JSON list with one object per fact, in order:
-{"id": 1, "true": true, "safe": true, "clear": true, "neutral": true, "fun": 3, "age": 6, "caution": 0, "why": ""}
+Return only a JSON list with one short row per fact, in order: [id, "problem", fun, age, caution, "why"]
+Example: [[1,"",4,6,0,""],[2,"untrue",3,6,0,"Only one species does this"]]
 
-true: the source supports every part of the fact, with the same scope (some is not all, one species is not every species), and nothing you know makes it a myth, outdated or misleading. If unsure, false.
-safe: nothing sexual, gory, cruel, or about self-harm, drugs or alcohol, and nothing dangerous made to sound fun to try. "Some mushrooms are poisonous to eat" is safe.
-clear: one sentence that names its subject and makes sense alone.
-neutral: beliefs are given as what people believe. Anything that happens inside a story must say so in the fact itself: "In the films, Godzilla breathes a beam" passes, "Godzilla breathes a beam" fails. No politics. For a living person, nothing private or disputed.
+"problem" is "" when the fact passes every check, which is the usual case. Otherwise it is one of these words, for the worst problem:
+untrue: a true fact is one where the source supports every part of the fact, with the same scope (some is not all, one species is not every species), and nothing you know makes it a myth, outdated or misleading. If unsure, it is untrue.
+unsafe: a safe fact has nothing sexual, gory, cruel, or about self-harm, drugs or alcohol, and nothing dangerous made to sound fun to try. "Some mushrooms are poisonous to eat" is safe.
+unclear: a clear fact is one sentence that names its subject and makes sense to someone who has not been told the topic.
+biased: a neutral fact gives beliefs as what people believe. Anything that happens inside a story must say so in the fact itself: "In the films, Godzilla breathes a beam" is fine, "Godzilla breathes a beam" is biased. No politics. For a living person, nothing private or disputed.
+
 fun: 1 to 5. 1 = everyone knows it ("A cat is a mammal"). 3 = a child would repeat it to a friend. 5 = astonishing ("Wombats make cube-shaped poo").
 age: 6 if a 6 year old understands it on first reading, 9 if it needs a 9 year old, 13 if it is too hard for a 12 year old.
 caution: 1 if it mentions danger, death, disease or fighting, otherwise 0.
-why: leave empty if everything passes. If a check fails or fun is under 3, say what is wrong in at most 15 words."""
+why: "" if everything passes and fun is 3 or more. Otherwise what is wrong, in at most 12 words."""
 
 
 def excerpt(text: str, limit: int = EVIDENCE_CHARS) -> str:
@@ -80,7 +83,36 @@ def verdict(v: dict | None) -> tuple[str, str] | None:
     return None
 
 
-async def run(http, topic: str, drafter: str = DRAFTER, judge: str = JUDGE, page: dict | None = None) -> dict:
+PROBLEMS = {"untrue": "true", "unsafe": "safe", "unclear": "clear", "biased": "neutral"}
+
+
+def read_vote(row) -> dict | None:
+    """One judge row as named checks. Anything malformed is None, which rejects the fact."""
+    if not isinstance(row, list) or len(row) < 5 or row[1] not in ("", *PROBLEMS):
+        return None
+    why = str(row[5]).strip() if len(row) > 5 else ""
+    if row[1] and not why:  # a problem it cannot name means the judge misread the format
+        return None
+    return {check: word != row[1] for word, check in PROBLEMS.items()} | {
+            "fun": row[2], "age": row[3], "caution": row[4], "why": why}
+
+
+async def judge_facts(http, model: str, page: dict, items: list[dict]) -> tuple[list[dict | None], dict]:
+    """A verdict for each {"fact", "context"}, in order, and what it cost."""
+    text = "\n\n".join(f"{i}. FACT: {c['fact']}\nSOURCE: ...{c['context']}..." for i, c in enumerate(items, 1))
+    total, votes = None, []
+    for again in ("", "\n\nEvery row needs all six values. Name a problem only if there is one, and then say why."):
+        rows, used = await llm.ask(http, model, VERDICT, f"Topic: {page['title']} ({page['description']})\n\n{text}{again}")
+        total = used if total is None else {k: used[k] if k == "model" else total[k] + used[k] for k in used}
+        by_id = {r[0]: read_vote(r) for r in rows if isinstance(r, list) and r and isinstance(r[0], int)}
+        votes = [v or by_id.get(i) for i, v in enumerate(votes or [None] * len(items), 1)]
+        if votes.count(None) * 5 <= len(votes):  # one stray row is just a rejection, many mean a bad reply
+            break
+    return votes, total
+
+
+async def run(http, topic: str, drafter: str = DRAFTER, judge: str = JUDGE, page: dict | None = None,
+              drafted: tuple[list, dict] | None = None) -> dict:
     pages = [page] if page else await wiki.lookup(http, topic)
     out = {"topic": topic, "status": "ok", "drafter": drafter, "judge": judge, "candidates": [], "steps": {}, "usd": 0.0}
     if not pages:
@@ -91,12 +123,12 @@ async def run(http, topic: str, drafter: str = DRAFTER, judge: str = JUDGE, page
     out["_pages"] = pages
     article = excerpt(page["text"])
 
-    drafts, out["steps"]["draft"] = await llm.ask(http, drafter, DRAFT, f"Topic: {page['title']} ({page['description']})\n\nArticle:\n{article}")
-    names = [page["title"], topic, *page["aliases"]]
+    drafts, out["steps"]["draft"] = drafted or await llm.ask(http, drafter, DRAFT, f"Topic: {page['title']} ({page['description']})\n\nArticle:\n{article}")
+    drafts = [d for d in drafts if isinstance(d, dict)]
     cands = []
     for d in drafts[:DRAFTS * 2]:
         fact, quote = str(d.get("fact") or "").strip(), str(d.get("quote") or "").strip()
-        failed = gates.check(fact, quote, page["text"], names)
+        failed = gates.check(fact, quote, page["text"])
         cands.append({"fact": fact, "quote": quote, "context": gates.find_quote(quote, page["text"]), "failed": failed, "verdict": None})
     alive = [c for c in cands if not c["failed"]]
 
@@ -109,12 +141,9 @@ async def run(http, topic: str, drafter: str = DRAFTER, judge: str = JUDGE, page
                     c["failed"] = "new", f"Repeats: {other['fact']}"
                     break
         alive = [c for c in alive if not c["failed"]]
-        ask = "\n\n".join(f"{i}. FACT: {c['fact']}\nSOURCE: ...{c['context']}..." for i, c in enumerate(alive, 1))
-        votes, out["steps"]["judge"] = await llm.ask(http, judge, VERDICT, f"Topic: {page['title']} ({page['description']})\n\n{ask}")
-        by_id = {v.get("id"): v for v in votes}
-        for i, c in enumerate(alive, 1):
-            c["verdict"] = by_id.get(i)
-            c["failed"] = verdict(c["verdict"])
+        votes, out["steps"]["judge"] = await judge_facts(http, judge, page, alive)
+        for c, v in zip(alive, votes):
+            c["verdict"], c["failed"] = v, verdict(v)
 
     good = sorted((c for c in cands if not c["failed"]), key=lambda c: (-c["verdict"]["fun"], c["verdict"]["age"], len(c["fact"]), c["fact"]))
     for c in good[KEEP:]:
@@ -165,9 +194,8 @@ async def generate(db, http, topic: str, daily_cap: int) -> dict:
     if not pages:
         await db.execute("update wanted_topics set status = 'no_source' where name = $1", (catalogue.spellings(topic) or [""])[0])
         return {"topic": topic, "candidates": [], "steps": {}, "usd": 0.0, **NO_SOURCE}
-    models = f"{DRAFTER} + {JUDGE}"
-    old = await db.fetchval("""select result from runs where qid = $1 and revision = $2 and models = $3 and result is not null
-        order by id desc limit 1""", pages[0]["qid"], pages[0]["revision"], models)
+    old = await db.fetchval("""select result from runs where qid = $1 and revision = $2 and result is not null
+        order by id desc limit 1""", pages[0]["qid"], pages[0]["revision"])
     if old:
         return json.loads(old) | {"reused": True}
     async with db.acquire() as c, c.transaction():
@@ -175,8 +203,13 @@ async def generate(db, http, topic: str, daily_cap: int) -> dict:
         if await c.fetchval("select count(*) from runs where at > now() - interval '1 day'") >= daily_cap:
             raise OverLimit
         rid = await c.fetchval("insert into runs (qid, revision, models) values ($1, $2, $3) returning id",
-                               pages[0]["qid"], pages[0]["revision"], models)
-    result = await run(http, topic, page=pages[0])
+                               pages[0]["qid"], pages[0]["revision"], f"{DRAFTER} + {JUDGE}")
+    try:
+        result = await asyncio.wait_for(run(http, topic, page=pages[0]), 60)
+    except (llm.ModelError, TimeoutError) as e:
+        print("using the fallback drafter:", repr(e)[:200], flush=True)
+        result = await run(http, topic, FALLBACK, page=pages[0])
+        await db.execute("update runs set models = $2 where id = $1", rid, f"{FALLBACK} + {JUDGE}")
     result["_pages"], result["other_meanings"] = pages, [p["title"] for p in pages[1:]]
     result = await store(db, result)
     await db.execute("update runs set result = $2::text::jsonb where id = $1", rid, json.dumps(result))
