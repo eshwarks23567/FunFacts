@@ -138,7 +138,7 @@ async def run(http, topic: str, drafter: str = DRAFTER, judge: str = JUDGE, page
             c["vec"] = vecs[i]
             for other in alive[:i]:
                 if not other["failed"] and sum(a * b for a, b in zip(c["vec"], other["vec"])) >= catalogue.SAME_FACT:
-                    c["failed"] = "new", f"Repeats: {other['fact']}"
+                    c["failed"] = "new", f"Too close to: {other['fact']}"
                     break
         alive = [c for c in alive if not c["failed"]]
         votes, out["steps"]["judge"] = await judge_facts(http, judge, page, alive)
@@ -180,7 +180,7 @@ async def store(db, result: dict) -> dict:
             if r["added"]:
                 c["id"] = r["id"]
             else:
-                c |= {"kept": False, "rank": None, "rejected_for": "new", "reason": f"Already stored: {r['repeats']['text']}"}
+                c |= {"kept": False, "rank": None, "rejected_for": "new", "reason": f"Already stored as: {r['repeats']['text']}"}
     return result
 
 

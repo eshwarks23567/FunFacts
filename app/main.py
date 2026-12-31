@@ -108,6 +108,11 @@ async def home():
     return FileResponse(Path(__file__).parent / "index.html")
 
 
+@app.get("/fonts/andika-{weight}.woff2", include_in_schema=False)
+async def font(weight: Literal["400", "700"]):  # Andika by SIL, Open Font License. Served here so no font service sees our readers
+    return FileResponse(Path(__file__).parent / "fonts" / f"andika-{weight}.woff2", media_type="font/woff2")
+
+
 class Withdrawal(BaseModel):
     reason: str = Field(min_length=5, max_length=500)
     by: str = Field(min_length=1, max_length=80)

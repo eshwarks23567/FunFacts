@@ -1,5 +1,5 @@
 """Run: python -m tests.test_gates"""
-from app.gates import check, numbers
+from app.gates import check, find_quote, numbers
 
 PAGE = "Octopuses have three hearts; a systemic heart and two branchial hearts.\nThe giant Pacific octopus lays about 100,000 eggs. It’s largely solitary by nature."
 HEARTS = "Octopuses have three hearts"
@@ -25,6 +25,7 @@ assert why("Octopuses have three hearts.", "Octopuses are known to have three he
 assert why("Octopuses have three hearts.", "hearts") == "true"  # too short to prove anything
 assert why("Octopuses have three hearts.", "Octopuses have three hearts ... two branchial hearts") is None
 assert why("Octopuses have three hearts.", "Octopuses have three hearts ... made of gold") == "true"
+assert "Octopuses have three hearts" in find_quote("octopuses HAVE three hearts", PAGE)  # keeps the page's capitals
 assert numbers("thirty-two feet and forty") == {"32", "40"}
 assert numbers("1,200.50 and two") == {"1200.5", "2"}
 print("gates: all checks passed")

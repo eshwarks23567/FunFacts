@@ -13,6 +13,8 @@ import httpx
 PRICES = {
     "gemini-3.1-flash-lite": (.25, 1.5), "gemini-3.5-flash-lite": (.30, 2.5), "gemini-2.5-flash-lite": (.10, .40),
     "gemini-3.5-flash": (1.5, 9.0), "gemini-3.7-flash": (.75, 3.75), "gemini-3.8-flash": (.825, 4.125),
+    "z-ai/glm-5.3:free": (0.0774, 1.554),  # priced as the paid version
+    "nvidia/nemotron-3-ultra-550b-a55b:free": (0.3, 1.2),  # priced as the paid version
     "gemma-4-26b-a4b-it": (.033, .121), "gemma-4-31b-it": (.059, .098),
 }
 GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/"

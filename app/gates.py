@@ -13,9 +13,13 @@ ABBR = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|St|Mt|Jr|Sr|vs|No|[A-Z])\.")
 OPENERS = {"it", "its", "they", "their", "them", "he", "his", "she", "her", "this", "these", "those", "there"}
 
 
-def plain(s: str) -> str:
+def tidy(s: str) -> str:
     s = unicodedata.normalize("NFKC", s).translate(str.maketrans("\u2018\u2019\u201c\u201d\u2010\u2011\u2013\u2014\u2212", "''\"\"-----"))
-    return " ".join(s.split()).casefold()
+    return " ".join(s.split())
+
+
+def plain(s: str) -> str:
+    return tidy(s).casefold()
 
 
 def numbers(s: str) -> set[str]:
@@ -27,7 +31,9 @@ def numbers(s: str) -> set[str]:
 
 def find_quote(quote: str, page: str) -> str | None:
     """The quote with the text around it, if the page really contains it. A quote shortened with "..." needs every part."""
-    p = plain(page)
+    p, shown = plain(page), tidy(page)
+    if len(shown) != len(p):  # a few letters fold to two, which would shift the positions
+        shown = p
     parts = [x.strip(" .\"'") for x in re.split(r"\.\.\.|\[\.\.\.\]", plain(quote))]
     parts = [x for x in parts if x]
     if not parts or max(map(len, parts)) < 20:
@@ -37,7 +43,7 @@ def find_quote(quote: str, page: str) -> str | None:
         i = p.find(x, at)  # in page order
         if i < 0:
             return None
-        found.append(p[max(at, i - 200):i + len(x) + 200])
+        found.append(shown[max(at, i - 200):i + len(x) + 200])
         at = i + len(x)
     return " ... ".join(found)
 
