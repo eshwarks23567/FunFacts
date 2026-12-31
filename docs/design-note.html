@@ -21,7 +21,7 @@ svg text { font: 10.5px "Segoe UI", sans-serif; fill: #17211c; } svg .t { font-w
 <text class="t" x="4" y="14">Part 1: generate and verify</text><text class="t" x="4" y="164">Part 2: store and fetch</text>
 <text class="t" x="12" y="47">Topic</text><text class="s" x="12" y="63">as a person types it</text>
 <text class="t" x="142" y="47">Wikipedia page</text><text class="s" x="142" y="63">text, names, meanings</text>
-<text class="t" x="272" y="47">Drafter: Gemma 4</text><text class="s" x="272" y="63">facts with quotes</text>
+<text class="t" x="272" y="47">Drafter model</text><text class="s" x="272" y="63">facts with quotes</text>
 <text class="t" x="402" y="47">Checks in code</text><text class="s" x="402" y="63">quote, repeats</text>
 <text class="t" x="532" y="47">Judge: Gemini 3.5 Flash-Lite</text><text class="s" x="532" y="63">true, safe, clear, neutral, age, fun</text>
 <text x="403" y="128">Rejects, with check and reason</text>
@@ -33,7 +33,7 @@ svg text { font: 10.5px "Segoe UI", sans-serif; fill: #17211c; } svg .t { font-w
 <ul>
 <li><b>Evidence.</b> The topic is matched to Wikipedia pages through its redirects. "Mercury" gives the planet, the element and the god, ordered by page views. The drafter reads up to 16,000 characters: the introduction, then paragraphs spread evenly over the page.</li>
 <li><b>Free checks first.</b> Code rejects a fact that is over 140 characters, is not one sentence, starts with "They" or "It", quotes something the page does not say, or has a number the quote does not support.</li>
-<li><b>Repeats.</b> A fact scoring 0.88 or more in similarity to another is a repeat. I tuned that on 79 reworded pairs (96% caught) and 644 pairs of different facts (2 wrongly refused).</li>
+<li><b>Repeats.</b> A fact scoring 0.88 or more in similarity to another is a repeat. I tuned that on 79 reworded pairs (96% caught) and 644 pairs of different facts (2 wrongly refused). If the embedding service is over its limit, the judge model looks for repeats instead: it caught all 72 shuffled test repeats and refused none of 91 facts drafted together.</li>
 <li><b>Judge.</b> A different model sees each fact with the text around its quote, and must name a problem to reject it. A missing or malformed verdict is a rejection, never a pass.</li>
 <li><b>Audit trail.</b> Each kept fact stores its quote, the exact page revision, every check, both models, and its share of the run's cost, rejects included.</li>
 </ul>
@@ -42,7 +42,7 @@ svg text { font: 10.5px "Segoe UI", sans-serif; fill: #17211c; } svg .t { font-w
 <li><b>Matching.</b> Each topic holds every name it goes by. Capitals, "the" and plurals are normalised. For typos, each name also stores hashes of itself with one letter removed, so a misspelling is an index lookup. Scanning similar names instead took 80 to 130 ms.</li>
 <li><b>Best first, never twice.</b> Facts are indexed by topic and score. A reader's history is one row per topic, holding the ids already shown. One database function matches, picks and records under a lock, so two simultaneous requests cannot get the same fact.</li>
 <li><b>Filters.</b> Each fact has a youngest suitable age (6 or 9) and a caution flag for danger or death. "Strict" hides flagged facts.</li>
-<li><b>Unknown topics</b> return at once with "preparing" and the pipeline starts after the reply has gone out, so the facts are there on a later visit. Requests are counted, and a topic with no Wikipedia page is remembered.</li>
+<li><b>Unknown topics</b> return at once with "preparing" and the pipeline starts after the reply has gone out, so the facts are there a few seconds later. Requests are counted, and a topic with no Wikipedia page is remembered.</li>
 <li><b>Pulling a fact</b> is one update. Nothing caches responses, so the next fetch no longer has it. The reason and person are kept, and the pulled fact still blocks rewordings of itself.</li>
 </ul>
 <h3>Growing to 50 million facts and 5 million readers</h3>
@@ -54,25 +54,26 @@ svg text { font: 10.5px "Segoe UI", sans-serif; fill: #17211c; } svg .t { font-w
 <tr><td>Strict judge, unsure means no</td><td>99% precision</td><td>21% of good facts are thrown away, mostly as "not fun enough"</td></tr>
 <tr><td>One Postgres, no search engine or cache</td><td>One thing to run. A pulled fact is gone at once</td><td>Every fetch reaches the database</td></tr>
 <tr><td>History writes do not wait for the disk</td><td>4,700 instead of 1,685 fetches a second in the database</td><td>A crash can lose about half a second of history, so a repeat is possible then</td></tr>
+<tr><td>A faster drafter when somebody waits, Gemma 4 for bulk</td><td>A new topic takes 5.5 to 7.4 s on the live site, down from 15 to 45 s</td><td>$0.37 per 1,000 kept instead of $0.16. A saved run is reused for a day without rechecking the page</td></tr>
 <tr><td>Repeats compared within a topic</td><td>Exact and cheap</td><td>The same fact can be stored under both "octopus" and "cephalopod"</td></tr></table>
 <h2>Part 3: models</h2>
 <p>Ten topics, the same pages, one judge for every drafter. Cost is measured tokens at published prices, because the runs used free tiers.</p>
 <table><tr><th>Drafter</th><th>Topics</th><th>Kept</th><th>Kept per topic</th><th>Cost per 1,000 kept</th><th>Median draft time</th></tr>
-<tr><td><b>Gemma 4 26B (used)</b></td><td>9</td><td>76 of 110</td><td>8.4</td><td><b>$0.16</b></td><td>14.8 s</td></tr>
-<tr><td>Gemini 3.1 Flash-Lite (fallback)</td><td>10</td><td>81 of 111</td><td>8.1</td><td>$0.37</td><td>2.2 s</td></tr>
+<tr><td><b>Gemma 4 26B (used for bulk)</b></td><td>9</td><td>76 of 110</td><td>8.4</td><td><b>$0.16</b></td><td>14.8 s</td></tr>
+<tr><td><b>Gemini 3.1 Flash-Lite (used when somebody waits)</b></td><td>10</td><td>81 of 111</td><td>8.1</td><td>$0.37</td><td>2.2 s</td></tr>
 <tr><td>Gemini 3.5 Flash-Lite</td><td>10</td><td>31 of 52</td><td>3.1</td><td>$0.85</td><td>3.6 s</td></tr>
 <tr><td>Nemotron 3 Ultra 550B (NVIDIA)</td><td>9</td><td>83 of 142</td><td>9.2</td><td>$1.04</td><td>42.1 s</td></tr>
 <tr><td>Gemini 3.5 Flash</td><td>10</td><td>84 of 111</td><td>8.4</td><td>$6.65</td><td>71.9 s</td></tr></table>
 <table><tr><th>Judge</th><th>False, over-claimed, unsafe or biased, caught</th><th>Unclear, caught</th><th>Too hard or dull, caught</th><th>Real facts accepted</th><th>Cost per 1,000 judged</th></tr>
 <tr><td><b>Gemini 3.5 Flash-Lite (used)</b></td><td>50 of 50</td><td>7 of 10</td><td>16 of 19</td><td>92%</td><td>$0.10</td></tr>
 <tr><td>Gemini 3.1 Flash-Lite</td><td>50 of 50</td><td>1 of 10</td><td>15 of 19</td><td>92%</td><td>$0.07</td></tr></table>
-<p>The test errors were planted by another model told which check to break, so nothing was labelled by hand. I would use Gemma 4 26B to draft and Gemini 3.5 Flash-Lite to judge: Nemotron kept slightly more facts per topic at almost 7 times the cost, and Gemini 3.5 Flash no more at 42 times. GLM 5.3 was tried too, but its free version was rate-limited before finishing a topic.</p>
+<p>The test errors were planted by another model told which check to break, so nothing was labelled by hand. I would use Gemma 4 26B to draft in bulk, Gemini 3.1 Flash-Lite to draft while somebody waits, and Gemini 3.5 Flash-Lite to judge: Nemotron kept slightly more facts per topic at almost 7 times the cost, and Gemini 3.5 Flash no more at 42 times. GLM 5.3 was tried too, but its free version was rate-limited before finishing a topic.</p>
 <h2>Evaluation</h2>
 <table><tr><th>Measure</th><th>Result</th><th>How</th></tr>
-<tr><td>Precision: kept facts that are true and safe</td><td><b>99%</b>, 84 of 85 (95% interval 94 to 100%)</td><td>Nemotron 3 Ultra, from a different maker than the drafter and judge, read each whole article. It also caught all 40 planted errors hidden among the facts. A second auditor, Gemini 3 Flash, agreed: 80 of 81 over nine topics</td></tr>
-<tr><td>Recall: good facts that were kept</td><td><b>79%</b>, 84 of 106 (71 to 86%)</td><td>The same auditor saw the rejected facts, unmarked. The second auditor said 78%</td></tr>
+<tr><td>Precision: kept facts that are true and safe</td><td><b>99%</b>, 84 of 85 (95% interval 94 to 100%)</td><td>Nemotron 3 Ultra, from a different maker than the drafter and judge, read each whole article. It also caught all 40 planted errors hidden among the facts. A second auditor, Gemini 3 Flash, agreed: 80 of 81 over nine topics. The faster drafter scored the same with Nemotron: 80 of 81</td></tr>
+<tr><td>Recall: good facts that were kept</td><td><b>79%</b>, 84 of 106 (71 to 86%)</td><td>The same auditor saw the rejected facts, unmarked. The second auditor said 78%. Faster drafter: 82%</td></tr>
 <tr><td>Cost per 1,000 kept facts</td><td><b>$0.17</b> against a limit of $0.50</td><td>85 kept of 114. Judge 80%, drafter 18%, embeddings 3%</td></tr>
-<tr><td>Rerun from scratch</td><td>20 of 26 facts matched</td><td>Three topics, fallback drafter: Mercury 9 of 10, octopus 8 of 10, Ganesha 3 of 6. The app returns the saved run while the page is unchanged</td></tr>
+<tr><td>Rerun from scratch</td><td>20 of 26 facts matched</td><td>Three topics, faster drafter: Mercury 9 of 10, octopus 8 of 10, Ganesha 3 of 6. The app returns the saved run for a day, and after that while the page is unchanged</td></tr>
 <tr><td>Fetch latency, 500 a second</td><td>Median 3 ms, 99th percentile 19 ms warm, 58 ms just after a restart</td><td rowspan="3">k6 at a fixed arrival rate against 1 million topics, 10 million facts and 5 million histories. Load generator, API and database shared one laptop (Core i5-12450H)</td></tr>
 <tr><td>Fetch latency, 1,000 a second</td><td>Median 3 ms, 99th percentile 103 ms over 45 s</td></tr>
 <tr><td>Fetch latency, 2,000 a second</td><td><b>Target missed:</b> about 1,550 a second served, median 394 ms</td></tr></table>
@@ -91,7 +92,7 @@ svg text { font: 10.5px "Segoe UI", sans-serif; fill: #17211c; } svg .t { font-w
 <li><b>The numbers may flatter it.</b> I fixed the checks and prompts using the same ten topics I measured on. Next: repeat on fresh topics.</li>
 <li><b>Few makers compared.</b> Only NVIDIA was tested beside Google, and only to draft and audit. Next: more makers, and as judges too, once free limits allow.</li>
 <li><b>Short typos.</b> "bear" can match "beard" when we have no facts on bears. The reply names the topic it matched.</li>
-<li><b>Free limits.</b> 1,000 embedded texts a day is about 75 new topics. Each API process fills one missing topic at a time; a proper queue worker comes next.</li>
+<li><b>Free limits.</b> 1,000 embedded texts a day is about 75 new topics. After that, facts are stored without a vector, so later repeats of them can get in. Each API process fills one missing topic at a time; a proper queue worker comes next.</li>
 </ul>
 <h2>Tools used</h2>
 <p>Python, FastAPI, asyncpg, Postgres with pgvector (Neon), Vercel, k6, Docker, Wikipedia, Google Gemini and Gemma, NVIDIA Nemotron through OpenRouter, the Andika typeface, motion ideas from React Bits. Claude Code (Claude Opus 5.6) wrote the code, tests, evaluation scripts and a draft of this note, under my direction.</p>

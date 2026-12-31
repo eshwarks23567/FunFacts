@@ -4,13 +4,14 @@ Live: https://funfacts-alpha.vercel.app
 
 Takes a topic and returns short facts for readers aged 6 to 12, each with the evidence behind it, and serves them from a catalogue.
 
-The [design note](docs/design-note.pdf) covers the design, trade-offs, benchmark, evaluation, running cost and known failures. [samples/facts.jsonl](samples/facts.jsonl) has ten topics of output, one candidate per line, kept and rejected. [docs/demo.mp4](docs/demo.mp4) shows it running, in 2 minutes 14 seconds.
+The [design note](docs/design-note.pdf) covers the design, trade-offs, benchmark, evaluation, running cost and known failures. [samples/facts.jsonl](samples/facts.jsonl) has ten topics of output, one candidate per line, kept and rejected. [docs/demo.mp4](docs/demo.mp4) shows it running, in about 2 minutes.
 
 | Measured | Result |
 |---|---|
 | Kept facts that are true and safe | 99%, 84 of 85 (95% interval 94 to 100%), checked by a model from another maker |
 | Good facts that were kept | 79%, 84 of 106 (71 to 86%) |
 | Cost per 1,000 kept facts | $0.17 at published prices (the runs used free tiers) |
+| A new topic, start to finish | 5.5 to 7.4 seconds on the live site (four topics) |
 | Fetch latency | Median 3 ms at 500 and 1,000 a second. The 50 ms target at 2,000 a second is **not met** on one laptop |
 
 ## Run it
@@ -75,7 +76,7 @@ Each script says how it works at the top. Results are saved in `eval/`, so `--re
 | `python -m eval.drafters --report` | Drafting models |
 | `python -m eval.judges --report` | Judge models, on planted errors |
 | `python -m eval.audit --report` | Precision and recall |
-| `python -m eval.repeats` | The repeat cut-off |
+| `python -m eval.repeats` | The repeat cut-off. Add `--model` for the backup check |
 | `python -m eval.rerun` | How alike two runs are |
 | `python -m eval.sample` | Writes the sample output |
 
