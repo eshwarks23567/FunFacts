@@ -69,6 +69,18 @@ create table if not exists wanted_topics (
   first_asked timestamptz not null default now()
 );
 
+-- One row per pipeline run. A rerun on an unchanged page returns the same facts, and the row count is the daily cap.
+create table if not exists runs (
+  id bigint generated always as identity primary key,
+  qid text,
+  revision bigint,
+  models text not null,
+  result jsonb,                          -- null while running, or if the run failed
+  at timestamptz not null default now()
+);
+create index if not exists runs_page on runs (qid, revision, models) where result is not null;
+create index if not exists runs_at on runs (at);
+
 -- The whole fetch in one round trip: match the topic, pick the best unseen facts, record them as seen.
 create or replace function fetch_facts(p_names text[], p_reader text, p_age int, p_caution int, p_n int, p_topic bigint)
 returns json language plpgsql as $$

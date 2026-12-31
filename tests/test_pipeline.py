@@ -1,0 +1,56 @@
+"""Run: python -m tests.test_pipeline  (no network, no key: the models are faked)."""
+import asyncio
+
+from app import llm, pipeline
+
+PAGE = {"qid": "Q1", "title": "Octopus", "description": "sea animal", "url": "u", "revision": 1, "views": 1, "aliases": [], "ambiguous": False,
+        "text": "Octopuses have three hearts and blue blood in their bodies. " * 3 + "\nThe octopus can squeeze through very small gaps in rocks. " * 2}
+Q = "Octopuses have three hearts and blue blood"
+GOOD = {"true": True, "safe": True, "clear": True, "neutral": True, "fun": 4, "age": 6, "caution": 0, "why": ""}
+
+
+def drafts(n):
+    return [{"fact": f"An octopus fact{'!' if i % 2 else '.'}"[:-1] + " " + "abcdefghijklmnopqrst"[i] * 3 + ".", "quote": Q} for i in range(n)]
+
+
+async def run(facts, votes, vectors=None):
+    async def ask(http, model, system, user):
+        return (facts if system == pipeline.DRAFT else votes), {"model": model, "usd": .001, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
+
+    async def embed(http, texts):
+        return vectors or [[float(i == j) for j in range(len(texts))] for i in range(len(texts))], {"usd": 0, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
+    llm.ask, llm.embed = ask, embed
+    return await pipeline.run(None, "octopus", page=PAGE)
+
+
+def reasons(r):
+    return [c["rejected_for"] for c in r["candidates"]]
+
+
+async def main():
+    # Every failing or missing verdict rejects the fact
+    bad = [{"true": False}, {"safe": False}, {"clear": False}, {"neutral": False}, {"fun": 2}, {"age": 13}, {"true": "yes"}, {"caution": None}]
+    r = await run(drafts(10), [GOOD | {"id": 1}] + [GOOD | b | {"id": i} for i, b in enumerate(bad, 2)])  # id 10 has no verdict
+    assert reasons(r) == [None, "true", "safe", "clear", "neutral", "fun", "fits_age", "true", "true", "true"], reasons(r)
+    assert r["candidates"][0]["cost_usd"] == .002 and r["usd"] == .002  # one kept fact carries the whole run
+
+    # Never more than 10, best first, and the cost shares add up
+    r = await run(drafts(14), [GOOD | {"id": i, "fun": 5 if i == 9 else 4} for i in range(1, 15)])
+    kept = [c for c in r["candidates"] if c["kept"]]
+    assert len(kept) == 10 and kept[0]["checks"]["fun"] == 5 and [c["rank"] for c in kept] == list(range(1, 11))
+    assert reasons(r).count("limit") == 4 and abs(sum(c["cost_usd"] for c in kept) - r["usd"]) < 1e-6
+
+    # A repeat inside the batch, no drafts, and drafts that all fail the free checks
+    assert reasons(await run(drafts(2), [GOOD | {"id": 1}], [[1., 0.], [1., 0.]])) == [None, "new"]
+    assert (await run([], []))["candidates"] == []
+    r = await run([{"fact": "They have three.", "quote": Q}, {"fact": None}], [])
+    assert reasons(r) == ["clear", "clear"] and "judge" not in r["steps"]
+
+    # The excerpt is stable and within its limit
+    text = "\n".join(f"Paragraph {i} " + "x" * 200 for i in range(500))
+    assert pipeline.excerpt(text) == pipeline.excerpt(text) and 12_000 < len(pipeline.excerpt(text)) <= 17_000
+    assert llm.read_json('<thought>[1]</thought>```json\n[{"a": 1}]\n```') == [{"a": 1}]
+    print("pipeline: all checks passed")
+
+
+asyncio.run(main())

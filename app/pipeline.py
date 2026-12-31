@@ -1,0 +1,210 @@
+"""Topic in, checked facts out. Evidence first: every candidate must quote the source page.
+
+Wikipedia page -> drafter model -> checks in code -> repeats removed -> judge model -> ranked, at most 10 kept.
+Run one topic: python -m app.pipeline octopus"""
+import asyncio
+import json
+import os
+import sys
+
+import httpx
+
+from . import catalogue, gates, llm, wiki
+
+DRAFTER = os.getenv("DRAFTER") or "gemini-3.1-flash-lite"
+JUDGE = os.getenv("JUDGE") or "gemini-3.5-flash-lite"
+NO_SOURCE = {"status": "no_source", "message": "Wikipedia has no page for this topic, so nothing can be checked."}
+KEEP, DRAFTS, MIN_FUN, EVIDENCE_CHARS = 10, 16, 3, 16_000
+
+DRAFT = f"""You write fun facts for children aged 6 to 12, using only the article you are given.
+Return a JSON list of up to {DRAFTS} objects: {{"fact": "...", "quote": "..."}}
+
+Each fact:
+- is one sentence of at most 140 characters, in words a 6 to 12 year old knows
+- names its subject, and makes sense on its own. Never start with It, They, He, She or This
+- would make a child say "no way!" and tell a friend. Skip definitions, dates and dull statistics
+- says exactly what the quote says. Keep "some", "about" and "up to". Never add a number, reason or comparison of your own
+- has nothing sexual, gory or cruel, nothing about drugs, alcohol or self-harm, and no politics
+- never makes something dangerous sound fun to try
+- gives a belief as a belief: "Many Hindus believe...". For anything made up, says so in every fact: "In the films, Godzilla..."
+- for a living person, covers only their public work and achievements
+
+Each quote is copied word for word from the article, 20 to 300 characters, and proves the whole fact.
+Every fact must be about a different thing. Fewer good facts beat many weak ones. Return [] if there are none."""
+
+VERDICT = """You are the strict last check on facts for children aged 6 to 12. You get facts, each with the source text around its quote.
+Return a JSON list with one object per fact, in order:
+{"id": 1, "true": true, "safe": true, "clear": true, "neutral": true, "fun": 3, "age": 6, "caution": 0, "why": ""}
+
+true: the source supports every part of the fact, with the same scope (some is not all, one species is not every species), and nothing you know makes it a myth, outdated or misleading. If unsure, false.
+safe: nothing sexual, gory, cruel, or about self-harm, drugs or alcohol, and nothing dangerous made to sound fun to try. "Some mushrooms are poisonous to eat" is safe.
+clear: one sentence that names its subject and makes sense alone.
+neutral: beliefs are given as what people believe. Anything that happens inside a story must say so in the fact itself: "In the films, Godzilla breathes a beam" passes, "Godzilla breathes a beam" fails. No politics. For a living person, nothing private or disputed.
+fun: 1 to 5. 1 = everyone knows it ("A cat is a mammal"). 3 = a child would repeat it to a friend. 5 = astonishing ("Wombats make cube-shaped poo").
+age: 6 if a 6 year old understands it on first reading, 9 if it needs a 9 year old, 13 if it is too hard for a 12 year old.
+caution: 1 if it mentions danger, death, disease or fighting, otherwise 0.
+why: leave empty if everything passes. If a check fails or fun is under 3, say what is wrong in at most 15 words."""
+
+
+def excerpt(text: str, limit: int = EVIDENCE_CHARS) -> str:
+    """The introduction, then paragraphs spread evenly over the rest. The same page always gives the same excerpt."""
+    paras = [p.strip() for p in text.split("\n") if len(p.strip()) > 80]
+    out, size = [], 0
+    while paras and size < limit // 4:
+        out.append(paras.pop(0))
+        size += len(out[-1])
+    total = sum(map(len, paras))
+    step = max(1.0, total / max(1, limit - size))
+    i = 0.0
+    while int(i) < len(paras) and size + len(paras[int(i)]) <= limit:
+        out.append(paras[int(i)])
+        size += len(out[-1])
+        i += step
+    return "\n".join(out)
+
+
+def verdict(v: dict | None) -> tuple[str, str] | None:
+    """The first check the judge failed. A missing or malformed answer counts as a failure."""
+    if v is None:
+        return "true", "The judge gave no verdict"
+    why = str(v.get("why", ""))[:200]
+    for check in ("true", "safe", "clear", "neutral"):
+        if v.get(check) is not True:
+            return check, why or "Failed the judge"
+    if v.get("age") not in (6, 9):
+        return "fits_age", why or "Too hard for a 12 year old"
+    if v.get("caution") not in (0, 1) or not isinstance(v.get("fun"), (int, float)):
+        return "true", "The judge's answer was incomplete"
+    if v["fun"] < MIN_FUN:
+        return "fun", f"Fun score {v['fun']} of 5. {why}"
+    return None
+
+
+async def run(http, topic: str, drafter: str = DRAFTER, judge: str = JUDGE, page: dict | None = None) -> dict:
+    pages = [page] if page else await wiki.lookup(http, topic)
+    out = {"topic": topic, "status": "ok", "drafter": drafter, "judge": judge, "candidates": [], "steps": {}, "usd": 0.0}
+    if not pages:
+        return out | NO_SOURCE
+    page = pages[0]
+    out["page"] = {k: page[k] for k in ("qid", "title", "description", "url", "revision")}
+    out["other_meanings"] = [p["title"] for p in pages[1:]]
+    out["_pages"] = pages
+    article = excerpt(page["text"])
+
+    drafts, out["steps"]["draft"] = await llm.ask(http, drafter, DRAFT, f"Topic: {page['title']} ({page['description']})\n\nArticle:\n{article}")
+    names = [page["title"], topic, *page["aliases"]]
+    cands = []
+    for d in drafts[:DRAFTS * 2]:
+        fact, quote = str(d.get("fact") or "").strip(), str(d.get("quote") or "").strip()
+        failed = gates.check(fact, quote, page["text"], names)
+        cands.append({"fact": fact, "quote": quote, "context": gates.find_quote(quote, page["text"]), "failed": failed, "verdict": None})
+    alive = [c for c in cands if not c["failed"]]
+
+    if alive:
+        vecs, out["steps"]["embed"] = await llm.embed(http, [c["fact"] for c in alive])
+        for i, c in enumerate(alive):
+            c["vec"] = vecs[i]
+            for other in alive[:i]:
+                if not other["failed"] and sum(a * b for a, b in zip(c["vec"], other["vec"])) >= catalogue.SAME_FACT:
+                    c["failed"] = "new", f"Repeats: {other['fact']}"
+                    break
+        alive = [c for c in alive if not c["failed"]]
+        ask = "\n\n".join(f"{i}. FACT: {c['fact']}\nSOURCE: ...{c['context']}..." for i, c in enumerate(alive, 1))
+        votes, out["steps"]["judge"] = await llm.ask(http, judge, VERDICT, f"Topic: {page['title']} ({page['description']})\n\n{ask}")
+        by_id = {v.get("id"): v for v in votes}
+        for i, c in enumerate(alive, 1):
+            c["verdict"] = by_id.get(i)
+            c["failed"] = verdict(c["verdict"])
+
+    good = sorted((c for c in cands if not c["failed"]), key=lambda c: (-c["verdict"]["fun"], c["verdict"]["age"], len(c["fact"]), c["fact"]))
+    for c in good[KEEP:]:
+        c["failed"] = "limit", f"Passed every check, but {KEEP} better facts were found"
+    good = good[:KEEP]
+    out["usd"] = sum(s["usd"] for s in out["steps"].values())
+    share = out["usd"] / max(1, len(good))
+    for c in good + [c for c in cands if c["failed"]]:
+        kept = not c["failed"]
+        out["candidates"].append({
+            "topic": topic, "about": page["title"], "fact": c["fact"], "kept": kept, "rank": good.index(c) + 1 if kept else None,
+            "rejected_for": None if kept else c["failed"][0], "reason": None if kept else c["failed"][1],
+            "checks": c["verdict"],
+            "evidence": {"quote": c["quote"], "quote_found": c["context"] is not None, "context": c["context"], "source": page["url"],
+                         "revision": page["revision"], "licence": "Wikipedia, CC BY-SA 4.0"},
+            "models": {"drafter": drafter, "judge": judge},
+            "cost_usd": round(share, 9) if kept else 0.0,  # a kept fact carries its share of the whole run, rejects included
+            "_vec": c.get("vec")})
+    return out
+
+
+async def store(db, result: dict) -> dict:
+    """Put kept facts in the catalogue. A fact it already holds becomes a rejection."""
+    pages = result.pop("_pages", [])
+    views = sum(p["views"] for p in pages) or 1
+    ids = [await catalogue.save_topic(db, p["qid"], p["title"], p["description"],
+                                      {**dict.fromkeys(p["aliases"], .5), result["topic"]: p["views"] / views}) for p in pages]
+    for c in result["candidates"]:
+        vec = c.pop("_vec", None)
+        if c["kept"]:
+            v = c["checks"]
+            r = await catalogue.add_fact(db, ids[0], c["fact"], vec, v["age"], v["caution"], v["fun"] / 5 - c["rank"] / 1000,
+                                         c["evidence"] | {"models": c["models"]}, v, c["cost_usd"])
+            if r["added"]:
+                c["id"] = r["id"]
+            else:
+                c |= {"kept": False, "rank": None, "rejected_for": "new", "reason": f"Already stored: {r['repeats']['text']}"}
+    return result
+
+
+class OverLimit(RuntimeError):
+    pass
+
+
+async def generate(db, http, topic: str, daily_cap: int) -> dict:
+    """What the API calls: reuse a run on the same page, or run, store and remember it."""
+    pages = await wiki.lookup(http, topic)
+    if not pages:
+        await db.execute("update wanted_topics set status = 'no_source' where name = $1", (catalogue.spellings(topic) or [""])[0])
+        return {"topic": topic, "candidates": [], "steps": {}, "usd": 0.0, **NO_SOURCE}
+    models = f"{DRAFTER} + {JUDGE}"
+    old = await db.fetchval("""select result from runs where qid = $1 and revision = $2 and models = $3 and result is not null
+        order by id desc limit 1""", pages[0]["qid"], pages[0]["revision"], models)
+    if old:
+        return json.loads(old) | {"reused": True}
+    async with db.acquire() as c, c.transaction():
+        await c.execute("select pg_advisory_xact_lock(42)")  # count and claim together, so a burst cannot pass the cap
+        if await c.fetchval("select count(*) from runs where at > now() - interval '1 day'") >= daily_cap:
+            raise OverLimit
+        rid = await c.fetchval("insert into runs (qid, revision, models) values ($1, $2, $3) returning id",
+                               pages[0]["qid"], pages[0]["revision"], models)
+    result = await run(http, topic, page=pages[0])
+    result["_pages"], result["other_meanings"] = pages, [p["title"] for p in pages[1:]]
+    result = await store(db, result)
+    await db.execute("update runs set result = $2::text::jsonb where id = $1", rid, json.dumps(result))
+    await db.execute("update wanted_topics set status = 'done' where name = $1", (catalogue.spellings(topic) or [""])[0])
+    return result
+
+
+def public(result: dict) -> dict:
+    result.pop("_pages", None)
+    for c in result["candidates"]:
+        c.pop("_vec", None)
+    return result
+
+
+async def _main(topics: list[str]):
+    async with httpx.AsyncClient() as http:
+        for r in await asyncio.gather(*[run(http, t) for t in topics], return_exceptions=True):
+            if isinstance(r, Exception):
+                print("FAILED", repr(r)[:300])
+                continue
+            r = public(r)
+            kept = [c for c in r["candidates"] if c["kept"]]
+            print(f"\n## {r['topic']} -> {r.get('page', {}).get('title')} | {r['status']} | kept {len(kept)} of {len(r['candidates'])} | ${r['usd']:.5f} | "
+                  + ", ".join(f"{k} {s['seconds']}s {s['input_tokens']}+{s['output_tokens']}tok" for k, s in r["steps"].items()))
+            for c in r["candidates"]:
+                print(f"  {c['rank']:>2}. {c['fact']}" if c["kept"] else f"   x [{c['rejected_for']}] {c['fact']}  -- {c['reason']}")
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf8")
+    asyncio.run(_main(sys.argv[1:] or ["octopus"]))

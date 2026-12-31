@@ -2,18 +2,23 @@ import hmac
 import os
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 
+import httpx
 from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import catalogue
+from . import catalogue, llm, pipeline
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.db = await catalogue.connect(os.environ["DATABASE_URL"], min_size=1, max_size=int(os.getenv("DB_POOL", "10")))
+    app.state.http = httpx.AsyncClient(timeout=30)
     yield
+    await app.state.http.aclose()
     await app.state.db.close()
 
 
@@ -55,6 +60,26 @@ async def get_audit(request: Request, fact_id: int):
     if not 0 < fact_id < 2**63 or not (found := await catalogue.audit(request.app.state.db, fact_id)):
         raise HTTPException(404, "No such fact")
     return found
+
+
+class Topic(BaseModel):
+    topic: str = Field(min_length=1, max_length=120)
+
+
+@app.post("/api/generate")
+async def post_generate(request: Request, body: Topic):
+    try:
+        return await pipeline.generate(request.app.state.db, request.app.state.http, body.topic.replace("\0", ""), int(os.getenv("DAILY_RUNS", "100")))
+    except pipeline.OverLimit:
+        raise HTTPException(429, "The free daily limit for new topics is used up. Stored topics still work.")
+    except (llm.ModelError, httpx.HTTPError, RuntimeError) as e:
+        print("generate failed:", repr(e)[:500], flush=True)
+        raise HTTPException(503, "A model or Wikipedia is busy. Please try again in a minute.")
+
+
+@app.get("/", include_in_schema=False)
+async def home():
+    return FileResponse(Path(__file__).parent / "index.html")
 
 
 class Withdrawal(BaseModel):

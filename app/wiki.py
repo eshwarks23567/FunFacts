@@ -20,9 +20,7 @@ NOT_PROSE = re.compile(r"\n==+ *(See also|References|Notes|Further reading|Exter
 
 async def _raw(http: httpx.AsyncClient, **params) -> dict:
     global _next
-    contact = os.getenv("WIKI_CONTACT", "").strip()
-    if not contact:
-        raise RuntimeError("Set WIKI_CONTACT (a website or email): Wikipedia requires it from automated clients")
+    contact = os.getenv("WIKI_CONTACT") or "https://github.com/eshwarks23567/FunFacts"
     async with _turn:
         for _ in range(3):
             await asyncio.sleep(max(0, _next - time.monotonic()))

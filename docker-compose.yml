@@ -14,6 +14,9 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:local@db:5432/facts
       ADMIN_TOKEN: local-admin
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      WIKI_CONTACT: ${WIKI_CONTACT:-}
       DB_POOL: "10"
       PYTHONDONTWRITEBYTECODE: "1"
     command: sh -c "pip install -q -r requirements.txt && uvicorn app.main:app --host 0.0.0.0 --workers 4 --no-access-log"

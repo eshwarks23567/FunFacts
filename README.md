@@ -2,21 +2,23 @@
 
 Takes a topic and returns short facts for readers aged 6 to 12, each with the evidence behind it, and serves them from a catalogue.
 
-**Status:** the catalogue (Part 2) and the model-free fact checks work and are tested. The model steps of the pipeline (Part 1) and the benchmark (Part 3) are not built yet.
+**Status:** the pipeline (Part 1) and catalogue (Part 2) work end to end. The model benchmark (Part 3) is running. The evaluation, design note, demo video and deployment are still to do.
 
 ## Run it
 
 Needs Docker, and Python 3.12 for the tests.
 
 ```
-docker compose up -d db api
+docker compose up -d db
 docker compose exec -T db psql -U postgres -d facts < app/schema.sql
+docker compose up -d api
 ```
 
-Then open http://127.0.0.1:8200/docs.
+Set `GEMINI_API_KEY` first (a free key from aistudio.google.com works). Then open http://127.0.0.1:8200. If you run your own copy, set `WIKI_CONTACT` to your website or email: Wikipedia requires contact details from automated clients.
 
 | Request | What it does |
 |---|---|
+| `POST /api/generate` with `{"topic": "octopus"}` | Runs the pipeline: kept facts, rejects with reasons, evidence and cost |
 | `GET /api/facts?topic=cow&reader=r1&age=6-8&safety=strict&n=5` | Best facts this reader has not seen |
 | `GET /api/facts/{id}/audit` | Evidence, check results, cost, and withdrawal reason |
 | `POST /api/facts/{id}/withdraw` | Pulls a fact. Needs the `X-Admin-Token` header |
@@ -27,6 +29,7 @@ Then open http://127.0.0.1:8200/docs.
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt     # .venv/bin/python on Mac and Linux
 .venv/Scripts/python -m tests.test_gates
+.venv/Scripts/python -m tests.test_pipeline
 .venv/Scripts/python -m tests.test_catalogue
 ```
 
@@ -56,4 +59,4 @@ About 2% of misspelt synthetic names match a different, equally close name.
 
 ## Built with
 
-Python, FastAPI, asyncpg, Postgres 17 with pgvector, k6, Docker, Wikipedia. Claude Code (Claude Opus 5.6) was used to write the code and tests.
+Python, FastAPI, asyncpg, Postgres 17 with pgvector, k6, Docker, Wikipedia, Google Gemini and Gemma models. Claude Code (Claude Opus 5.6) was used to write the code and tests.

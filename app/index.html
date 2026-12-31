@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fun facts, checked</title>
+<style>
+  :root { --ink: #16211c; --soft: #56645d; --line: #cfd8d2; --paper: #fbfcfa; --go: #0d5c46; --no: #a3341f; --tint: #eef4f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 Georgia, "Times New Roman", serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 80px; display: grid; gap: 48px; grid-template-columns: 3fr 2fr; }
+  header { grid-column: 1 / -1; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 6px; }
+  h2 { font-size: 22px; margin: 0 0 12px; }
+  p { margin: 0 0 12px; }
+  .soft, small, summary, label, dt { color: var(--soft); }
+  label, button, input, select, small, summary, dl, .tag { font-family: system-ui, sans-serif; font-size: 14px; }
+  form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
+  label { display: grid; gap: 4px; }
+  input, select, button { height: 42px; padding: 0 12px; border: 1px solid #7d8a83; border-radius: 4px; background: #fff; color: var(--ink); font-size: 16px; }
+  input[name=topic] { width: 210px; }
+  button { background: var(--go); border-color: var(--go); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: progress; }
+  button.plain { background: none; color: var(--go); height: auto; padding: 4px 8px; font-size: 14px; }
+  :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+  ol, ul { padding: 0; margin: 0; list-style: none; }
+  li { border-top: 1px solid var(--line); padding: 14px 0; }
+  li > p { font-size: 19px; line-height: 1.4; margin: 0 0 4px; }
+  li.out > p { font-size: 17px; color: var(--soft); }
+  .tag { color: var(--no); font-weight: 600; }
+  dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 12px; background: var(--tint); padding: 12px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  dd { margin: 0; }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  [role=status] { min-height: 26px; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+</style>
+<main>
+  <header>
+    <h1>Fun facts, checked</h1>
+    <p class="soft">Type a topic. Every fact kept for readers aged 6 to 12 shows the sentence that proves it.</p>
+  </header>
+  <section aria-labelledby="a">
+    <h2 id="a">Find new facts</h2>
+    <form id="make"><label>Topic <input name="topic" required maxlength="120" value="octopus"></label><button>Find and check facts</button></form>
+    <p id="makeSays" role="status" class="soft"></p>
+    <ol id="kept"></ol>
+    <div id="outBox" hidden><h3>Rejected, and why</h3><ul id="out"></ul></div>
+  </section>
+  <section aria-labelledby="b">
+    <h2 id="b">Read from the catalogue</h2>
+    <form id="read">
+      <label>Topic <input name="topic" required maxlength="120" value="octopus"></label>
+      <label>Reader <input name="reader" required maxlength="64" value="maya" size="8"></label>
+      <label>Age <select name="age"><option>6-8</option><option>9-12</option></select></label>
+      <label>Safety <select name="safety"><option value="strict">Strict</option><option value="standard">Standard</option></select></label>
+      <button>Get 3 facts</button>
+    </form>
+    <p id="readSays" role="status" class="soft"></p>
+    <ol id="facts"></ol>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+async function call(url, options) {
+  const r = await fetch(url, options), body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'That did not work. Please check what you typed.');
+  return { body, ms: (r.headers.get('server-timing') || '').split('dur=')[1] };
+}
+function proof(rows) { const d = el('dl'); for (const [k, v] of rows) if (v != null && v !== '') d.append(el('dt', k), v instanceof Node ? v : el('dd', String(v))); return d; }
+function link(url) { const d = el('dd'), a = el('a', 'Wikipedia, the exact version used'); if (/^https:\/\/en\.wikipedia\.org\//.test(url)) a.href = url; a.target = '_blank'; a.rel = 'noopener'; d.append(a); return d; }
+function details(label, node) { const d = el('details'); d.append(el('summary', label), node); return d; }
+const passed = c => c && `True, safe, clear, neutral. Fun ${c.fun} of 5. Suits age ${c.age} and up.${c.caution ? ' Mentions danger or death.' : ''}`;
+function on(form, says, work) {
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); const b = form.querySelector('button'); b.disabled = true;
+    try { await work(new FormData(form)); } catch (err) { says.textContent = err.message; } finally { b.disabled = false; }
+  });
+}
+on($('make'), $('makeSays'), async f => {
+  $('kept').replaceChildren(); $('out').replaceChildren(); $('outBox').hidden = true;
+  $('makeSays').textContent = 'Reading the source page, then drafting and checking. This takes 10 to 30 seconds.';
+  const { body: r } = await call('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ topic: f.get('topic') }) });
+  const kept = r.candidates.filter(c => c.kept), out = r.candidates.filter(c => !c.kept);
+  if (r.status !== 'ok') { $('makeSays').textContent = r.message; return; }
+  $('makeSays').textContent = `${r.page.title}: kept ${kept.length} of ${r.candidates.length}. ` + (r.reused ? 'Already checked, so this is the saved result. ' : '') +
+    `Cost at published prices: $${r.usd.toFixed(4)}.` + (r.other_meanings.length ? ` Other meanings: ${r.other_meanings.join(', ')}.` : '');
+  for (const c of kept) {
+    const li = el('li'); li.append(el('p', c.fact));
+    li.append(details('Why we believe it', proof([['Proof', `"${c.evidence.quote}"`], ['Source', link(c.evidence.source)], ['Checks', passed(c.checks)], ['Models', `${c.models.drafter} wrote it, ${c.models.judge} checked it`], ['Cost', `$${c.cost_usd.toFixed(6)}`]])));
+    $('kept').append(li);
+  }
+  for (const c of out) { const li = el('li', null, 'out'); li.append(el('p', c.fact || '(empty)'), el('span', c.rejected_for.replace('_', ' ') + ': ', 'tag'), el('small', c.reason)); $('out').append(li); }
+  $('outBox').hidden = !out.length;
+});
+let pick = null;
+async function read(f) {
+  const q = new URLSearchParams({ topic: f.get('topic'), reader: f.get('reader'), age: f.get('age'), safety: f.get('safety'), n: 3 });
+  if (pick && pick.word === f.get('topic')) q.set('topic_id', pick.id);
+  const { body: r, ms } = await call('/api/facts?' + q); $('facts').replaceChildren();
+  const says = $('readSays');
+  says.textContent = { ok: r.topic && `${r.topic.title}, in ${Math.round(ms)} ms.`, no_new_facts: `${f.get('reader')} has seen every fact we have for this.`, preparing: r.message, unknown_meaning: 'Please pick a meaning again.' }[r.status];
+  for (const m of r.other_meanings || []) { const b = el('button', `${m.title} instead`, 'plain'); b.type = 'button'; b.onclick = () => { pick = { word: f.get('topic'), id: m.id }; $('read').requestSubmit(); }; says.append(' ', b); }
+  for (const x of r.facts) {
+    const li = el('li'), d = details('Audit this fact', el('p', 'Loading...')); li.append(el('p', x.text), d);
+    d.addEventListener('toggle', async () => {
+      if (!d.open || d.dataset.done) return; d.dataset.done = 1;
+      try {
+        const { body: a } = await call(`/api/facts/${x.id}/audit`);
+        const b = el('button', 'Pull this fact', 'plain'); b.type = 'button'; b.onclick = () => pull(x.id, li);
+        d.lastChild.replaceWith(proof([['Proof', a.evidence && `"${a.evidence.quote}"`], ['Source', a.evidence && link(a.evidence.source)], ['Checks', passed(a.checks)], ['Cost', a.cost_usd != null ? `$${a.cost_usd.toFixed(6)}` : null], ['Stored', a.created_at]])); d.append(b);
+      } catch (err) { d.lastChild.textContent = err.message; }
+    });
+    $('facts').append(li);
+  }
+}
+on($('read'), $('readSays'), read);
+async function pull(id, li) {
+  const reason = prompt('Why is this fact wrong?'); if (!reason) return;
+  const token = prompt('Admin token'); if (!token) return;
+  try { await call(`/api/facts/${id}/withdraw`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-token': token }, body: JSON.stringify({ reason, by: 'reviewer' }) }); li.replaceChildren(el('p', 'Pulled. No reader will be given this fact again.')); }
+  catch (err) { alert(err.message); }
+}
+</script>
+</html>
