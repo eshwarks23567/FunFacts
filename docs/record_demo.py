@@ -22,7 +22,7 @@ with sync_playwright() as p:
 
     g.goto(url)
     say("A topic goes in. Only facts that a source proves come out, for readers aged 6 to 12.", 6)
-    g.type(".big", "flamingo", delay=130)
+    g.type(".big", "hedgehog", delay=130)
     g.click("#makeForm .go")
     say("A live run: find the Wikipedia page, write facts with quotes, check them in code, then have a second model judge them.", 1)
     g.wait_for_function("!document.querySelector('#bench').hidden", timeout=150000)
@@ -30,14 +30,21 @@ with sync_playwright() as p:
     say("Each fact sits beside its source, with the words that prove it marked. The whole run's cost is shown too.", 8)
     g.locator("#kept .fact").nth(2).click()
     say("Every kept fact can be checked this way: source version, checks, both models and cost.", 7)
-    if g.locator("#away").is_visible():
-        g.evaluate("document.querySelector('#away').scrollIntoView({behavior: 'smooth', block: 'center'})")
-        say("Facts that failed are listed with the reason.", 7)
+    where = ""
+    if not g.locator("#away").is_visible():  # nothing was rejected this time, so show a saved run that has rejects
+        where = " This is the saved run for Mercury."
+        g.evaluate("scrollTo({top: 0, behavior: 'smooth'})")
+        g.wait_for_timeout(700)
+        g.click("#makeCards .card >> nth=2")
+        g.wait_for_selector("#away", timeout=20000)
+    g.evaluate("document.querySelector('#away').scrollIntoView({behavior: 'smooth', block: 'center'})")
+    say("Facts that failed are listed with the reason." + where, 7)
     g.evaluate("location.hash = '#read'")
     g.select_option("#readForm [name=age]", "9-12")
     g.click(".grown summary")
     g.select_option("#readForm [name=safety]", "standard")
-    tell("flamengo")
+    g.click(".grown summary")
+    tell("hedgehag")
     say("A reader fetches from the catalogue. The name is misspelt, and still finds the topic, best fact first.", 7)
     for _ in range(2):
         g.click("#next")
@@ -58,11 +65,11 @@ with sync_playwright() as p:
     g.wait_for_timeout(700)
     g.evaluate("scrollTo({top: 0, behavior: 'smooth'})")
     say("It is gone from the next fetch, for every reader.", 5)
-    tell("meerkat")
+    tell("armadillo")
     say("A topic we have never seen gets an instant answer, and the pipeline starts in the background.", 7)
     for _ in range(12):  # ask again until the background run has finished
         g.wait_for_timeout(8000)
-        tell("meerkat")
+        tell("armadillo")
         if "Nothing about" not in g.inner_text("#one"):
             break
     else:
