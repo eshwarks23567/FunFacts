@@ -1,0 +1,21 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment: { POSTGRES_PASSWORD: local, POSTGRES_DB: facts }
+    ports: ["127.0.0.1:5433:5432"]
+    command: postgres -c shared_buffers=1GB -c max_connections=200 -c max_wal_size=4GB
+    shm_size: 1g
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck: { test: "pg_isready -U postgres -d facts", interval: 2s, retries: 30 }
+  api:
+    image: python:3.12-slim
+    working_dir: /srv
+    volumes: [".:/srv:ro"]
+    environment:
+      DATABASE_URL: postgresql://postgres:local@db:5432/facts
+      ADMIN_TOKEN: local-admin
+      PYTHONDONTWRITEBYTECODE: "1"
+    command: sh -c "pip install -q -r requirements.txt && uvicorn app.main:app --host 0.0.0.0 --workers 4 --no-access-log"
+    ports: ["127.0.0.1:8200:8000"]
+    depends_on: { db: { condition: service_healthy } }
+volumes: { pg: {} }

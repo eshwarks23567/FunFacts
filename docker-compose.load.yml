@@ -1,0 +1,3 @@
+# Load test: docker compose -f docker-compose.yml -f docker-compose.load.yml up -d api
+services:
+  api: { environment: { DATABASE_URL: "postgresql://postgres:local@db:5432/facts_load" } }

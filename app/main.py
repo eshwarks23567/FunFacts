@@ -1,0 +1,61 @@
+import hmac
+import os
+import time
+from contextlib import asynccontextmanager
+from typing import Literal
+
+from fastapi import FastAPI, Header, HTTPException, Query, Request
+from pydantic import BaseModel, Field
+
+from . import catalogue
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.db = await catalogue.connect(os.environ["DATABASE_URL"], min_size=1, max_size=int(os.getenv("DB_POOL", "10")))
+    yield
+    await app.state.db.close()
+
+
+app = FastAPI(title="Fun facts", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def timing(request: Request, call_next):
+    t = time.perf_counter()
+    r = await call_next(request)
+    r.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - t) * 1000:.2f}"
+    r.headers["Cache-Control"] = "no-store"  # a withdrawn fact must not live on in a cache
+    return r
+
+
+@app.get("/api/facts")
+async def get_facts(request: Request, topic: str = Query(min_length=1, max_length=120),
+                    reader: str = Query(min_length=1, max_length=64), age: Literal["6-8", "9-12"] = "6-8",
+                    safety: Literal["strict", "standard"] = "strict", n: int = Query(5, ge=1, le=10),
+                    topic_id: int | None = Query(None, ge=1, lt=2**63)):
+    # age_min is the youngest age a fact suits: 6-8 gets facts for 6 year olds, 9-12 gets those and harder ones.
+    return await catalogue.fetch(request.app.state.db, topic.replace("\0", ""), reader.replace("\0", ""),
+                                 6 if age == "6-8" else 9, safety == "strict", n, topic_id)
+
+
+@app.get("/api/facts/{fact_id}/audit")
+async def get_audit(request: Request, fact_id: int):
+    if not 0 < fact_id < 2**63 or not (found := await catalogue.audit(request.app.state.db, fact_id)):
+        raise HTTPException(404, "No such fact")
+    return found
+
+
+class Withdrawal(BaseModel):
+    reason: str = Field(min_length=5, max_length=500)
+    by: str = Field(min_length=1, max_length=80)
+
+
+@app.post("/api/facts/{fact_id}/withdraw")
+async def post_withdraw(request: Request, fact_id: int, body: Withdrawal, x_admin_token: str = Header("")):
+    token = os.getenv("ADMIN_TOKEN", "")
+    if not token or not hmac.compare_digest(token.encode(), x_admin_token.encode()):
+        raise HTTPException(401, "Admin token needed")
+    if not 0 < fact_id < 2**63 or not await catalogue.withdraw(request.app.state.db, fact_id, body.reason, body.by):
+        raise HTTPException(404, "No live fact with that id")
+    return {"withdrawn": fact_id}
