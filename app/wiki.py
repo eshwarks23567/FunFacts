@@ -59,19 +59,23 @@ async def _page(http, title: str) -> dict | None:
 
 async def _meanings(http, title: str, typed: str, limit: int) -> list[str]:
     """The most-read pages on a disambiguation page that really carry the name."""
-    pages, more = {}, {}
-    for _ in range(6):  # pageviews arrive in batches
-        d = await _raw(http, generator="links", titles=title, gplnamespace=0, gpllimit="max", prop="pageviews",
-                       pvipdays=30, redirects=1, **more)
-        for p in d.get("query", {}).get("pages", []):
-            pages[p["title"]] = max(pages.get(p["title"], 0), _views(p))
-        more = d.get("continue")
-        if not more:
-            break
+    async def every(**params) -> dict[str, int]:
+        pages, more = {}, {}
+        for _ in range(6):  # Wikipedia answers in batches, and counts only about 10 pages' views in each
+            d = await _raw(http, **params, **more)
+            for p in d.get("query", {}).get("pages", []):
+                pages[p["title"]] = max(pages.get(p["title"], 0), _views(p))
+            more = d.get("continue")
+            if not more:
+                break
+        return pages
     # "Avengers" leads to a page called "Avenger", so what was typed counts as the name too
     names = {*spellings(re.sub(r" \(disambiguation\)$", "", title))[:1], *spellings(typed)[:1]}
-    named = [t for t in pages if names & {*spellings(re.sub(r" \(.*\)$", "", t))[:1]} and "disambiguation" not in t]
-    return sorted(named, key=lambda t: -pages[t])[:limit]
+    links = await every(generator="links", titles=title, gplnamespace=0, gpllimit="max", redirects=1)
+    named = [t for t in links if names & {*spellings(re.sub(r" \(.*\)$", "", t))[:1]} and "disambiguation" not in t]
+    # ponytail: one request holds 50 titles, so a name with more meanings than that loses the rest
+    views = await every(titles="|".join(named[:50]), prop="pageviews", pvipdays=30) if named else {}
+    return sorted(views, key=lambda t: -views[t])[:limit]
 
 
 async def lookup(http: httpx.AsyncClient, topic: str, limit: int = 3) -> list[dict]:
