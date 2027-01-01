@@ -57,7 +57,7 @@ async def _page(http, title: str) -> dict | None:
             "aliases": [r["title"] for r in p.get("redirects", [])], "ambiguous": "disambiguation" in props}
 
 
-async def _meanings(http, title: str, limit: int) -> list[str]:
+async def _meanings(http, title: str, typed: str, limit: int) -> list[str]:
     """The most-read pages on a disambiguation page that really carry the name."""
     pages, more = {}, {}
     for _ in range(6):  # pageviews arrive in batches
@@ -68,8 +68,9 @@ async def _meanings(http, title: str, limit: int) -> list[str]:
         more = d.get("continue")
         if not more:
             break
-    base = spellings(re.sub(r" \(disambiguation\)$", "", title))[0]
-    named = [t for t in pages if spellings(re.sub(r" \(.*\)$", "", t))[:1] == [base] and "disambiguation" not in t]
+    # "Avengers" leads to a page called "Avenger", so what was typed counts as the name too
+    names = {*spellings(re.sub(r" \(disambiguation\)$", "", title))[:1], *spellings(typed)[:1]}
+    named = [t for t in pages if names & {*spellings(re.sub(r" \(.*\)$", "", t))[:1]} and "disambiguation" not in t]
     return sorted(named, key=lambda t: -pages[t])[:limit]
 
 
@@ -93,19 +94,20 @@ async def lookup(http: httpx.AsyncClient, topic: str, limit: int = 3) -> list[di
         return []
     if not page["ambiguous"]:
         return [page] if page["qid"] else []
-    found = [await _page(http, t) for t in await _meanings(http, page["title"], limit)]
+    found = [await _page(http, t) for t in await _meanings(http, page["title"], topic, limit)]
     return sorted([p for p in found if p and p["qid"] and not p["ambiguous"]], key=lambda p: -p["views"])
 
 
 async def _demo():
     async with httpx.AsyncClient(timeout=20) as http:
-        topics = ["octopus", "cow", "volcanoes", "the moon", "Mercury", "godzilla", "octpus", "asdkfjhqwe", "", "Sachin Tendulkar"]
+        topics = ["octopus", "cow", "volcanoes", "the moon", "Mercury", "godzilla", "octpus", "asdkfjhqwe", "", "Sachin Tendulkar", "Avengers"]
         got = {t: await lookup(http, t) for t in topics}
     for t, ps in got.items():
         print(repr(t), [(p["title"], p["description"][:40], len(p["text"]), len(p["aliases"])) for p in ps])
     assert got["cow"][0]["title"] == "Cattle" and got["the moon"][0]["title"] == "Moon"
     assert got["octpus"][0]["title"] == "Octopus" and got["volcanoes"][0]["title"] == "Volcano"
     assert len(got["Mercury"]) > 1 and any("planet" in p["title"] for p in got["Mercury"])
+    assert got["Avengers"][0]["title"] == "The Avengers (2012 film)"
     assert got["asdkfjhqwe"] == [] == got[""]
     print("wiki: all checks passed")
 
