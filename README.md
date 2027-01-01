@@ -32,7 +32,7 @@ Set `GEMINI_API_KEY` first (a free key from aistudio.google.com works). Then ope
 | `POST /api/generate` with `{"topic": "octopus"}` | Runs the pipeline: kept facts, rejects with reasons, evidence and cost |
 | `GET /api/facts?topic=cow&reader=r1&age=6-8&safety=strict&n=5` | Best facts this reader has not seen |
 | `GET /api/today` | The fun fact of the day, with its evidence |
-| `POST /api/submissions` with `fact`, `source`, `quote` | Checks a reader's own fact against the Wikipedia page they name, then an agent publishes it, refuses it, or leaves it to an adult |
+| `POST /api/submissions` with `fact`, `source`, `quote` | Checks a reader's own fact against the Wikipedia page they name, then an agent publishes it, refuses it, or leaves it to an adult. Says whether it is true first, then gives a fun score out of 5; a true fact scoring under 3 is not published |
 | `GET /api/submissions`, `POST /api/submissions/{id}` with `{"approve": true}` | The facts the agent was unsure about, and an adult's answer. Both need the `X-Admin-Token` header |
 | `GET /api/facts/{id}/audit` | Evidence, check results, cost, and withdrawal reason |
 | `POST /api/facts/{id}/withdraw` | Pulls a fact. Needs the `X-Admin-Token` header |

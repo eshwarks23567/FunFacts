@@ -80,13 +80,13 @@ with sync_playwright() as p:
     g.fill("[name=source]", "https://en.wikipedia.org/wiki/Sea_otter")
     for fact, quote, text, want in (
             ("Sea otters build houses out of rocks.", OTTER, "The sentence is real but does not prove the claim, so it is refused at once.", "Not"),
-            ("Sea otters use rocks as tools to crack open shells.", OTTER, "This one passed the checks. An agent then searched for anything that disagrees, and published the fact itself.", "It checks out! Your fact is in")):
+            ("Sea otters use rocks as tools to crack open shells.", OTTER, "This one passed the checks. An agent then searched for anything that disagrees, and published the fact itself.", "Your fact is in")):
         g.fill("[name=fact]", fact)
         g.fill("[name=quote]", quote)
         g.wait_for_timeout(1500)
         g.click("#shareForm .go")
         g.wait_for_function("!document.querySelector('#shareForm .go').disabled", timeout=60000)
-        if not (said := g.inner_text("#shareSays")).startswith(want):
+        if want not in (said := g.inner_text("#shareSays")):
             raise SystemExit("the caption would be untrue: " + said)
         g.evaluate("document.querySelector('#shareSays').scrollIntoView({behavior: 'smooth', block: 'center'})")
         say(text, 7)

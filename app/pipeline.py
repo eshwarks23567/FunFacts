@@ -173,7 +173,7 @@ async def run(http, topic: str, drafter: str = DRAFTER, judge: str = JUDGE, page
                     c["failed"] = "new", f"Too close to: {other['fact']}"
                     break
         for c, v in zip(alive, votes):
-            c["verdict"], c["failed"] = v, c["failed"] or verdict(v)
+            c["verdict"], c["failed"] = v, verdict(v) if v and not v["true"] else c["failed"] or verdict(v)  # a false fact is called false, even when it is also a repeat
 
     good = sorted((c for c in cands if not c["failed"]), key=lambda c: (-c["verdict"]["fun"], c["verdict"]["age"], len(c["fact"]), c["fact"]))
     for c in good[KEEP:]:
@@ -289,6 +289,8 @@ async def submit(db, http, fact: str, source: str, quote: str, daily_cap: int) -
     # Only Wikipedia: anyone can put up a page that "proves" anything, and fetching any address given would be unsafe
     if not (link := WIKI_LINK.match(source.strip())):
         raise BadSource("The link must be a page on en.wikipedia.org.")
+    if fact[-1:].isalnum():
+        fact += "."  # children leave it off, and that is no reason to refuse a fact
     async with db.acquire() as c, c.transaction():
         await c.execute("select pg_advisory_xact_lock(43)")
         if await c.fetchval("select count(*) from submissions where at > now() - interval '1 day'") >= daily_cap:
@@ -308,7 +310,7 @@ async def submit(db, http, fact: str, source: str, quote: str, daily_cap: int) -
         c |= {"kept": False, "rank": None, "rejected_for": "new", "reason": f"Already stored as: {near['text']}"}
     c["evidence"]["models"] = c["models"]
     result["_pages"] = [{k: v for k, v in page.items() if k != "text"}]
-    if c["kept"]:
+    if c["rejected_for"] in (None, "fits_age", "fun"):  # a reader is told whether the fact is true even when it is too dull to publish
         try:
             ruling = await asyncio.wait_for(agent.verify(http, fact, quote, page), 45)
         except (llm.ModelError, httpx.HTTPError, TimeoutError, RuntimeError, KeyError) as e:

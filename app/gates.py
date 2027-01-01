@@ -56,7 +56,7 @@ def check(fact: str, quote: str, page: str) -> tuple[str, str] | None:
         return "clear", f"{len(fact)} characters long, the limit is 140"
     body = ABBR.sub("X", fact)
     if "\n" in fact or re.search(r"[.!?][\"')]*\s+\S", body) or fact[-1] not in ".!":
-        return "clear", "Not exactly one finished sentence"
+        return "clear", "It must be exactly one sentence, ending with a full stop or an exclamation mark"
     first = re.match(r"[A-Za-z]+", fact)
     if first and first[0].lower() in OPENERS:
         return "clear", f"Starts with '{first[0]}', so it does not name its subject"

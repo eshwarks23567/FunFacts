@@ -398,9 +398,16 @@ $('shareForm').addEventListener('submit', async e => {
   go.disabled = true; $('shareProof').hidden = true; says.textContent = 'Checking your proof. Then our agent looks for anything that disagrees, which takes a few seconds.'; $('trail').replaceChildren(); mood('work');
   try {
     const { body: r } = await post('/api/submissions', Object.fromEntries(new FormData(e.target))), ok = r.status !== 'refused' && r.status !== 'declined', agent = r.evidence.agent;
-    says.replaceChildren(el('b', ok ? 'It checks out! ' : `${FAILED[r.rejected_for]}. `), ok ? (r.status === 'approved' ? 'Your fact is in, and other children can read it now.' : 'Our agent was not quite sure about it, so a grown-up will decide.') : `${r.reason.replace(/\.$/, '')}. You can change it and try again.`);
+    // First whether it is true, then how fun it is, then what happens to it
+    const judged = r.checks && !['true', 'safe', 'clear', 'neutral'].includes(r.rejected_for), sure = judged && (!agent || agent.verdict === 'approve'), why = `${FAILED[r.rejected_for]}. `, fix = `${(r.reason || '').replace(/\.$/, '')}. You can change it and try again.`;
+    if (judged) {
+      const n = Math.min(5, Math.max(1, Math.round(r.checks.fun))), stars = el('span', '\u2605'.repeat(n) + '\u2606'.repeat(5 - n)); stars.setAttribute('aria-hidden', 'true');
+      says.replaceChildren(el('b', sure ? 'It is true!' : 'We are not sure if it is true.'), el('br'), 'Fun score: ', stars, ` ${n} out of 5`, el('br'),
+        r.status === 'approved' ? 'Your fact is in, and other children can read it now.' : ok ? 'A grown-up will decide.' : r.rejected_for === 'fun' ? 'We only publish facts that score 3 or more. Can you find something more surprising on that page?' : why + fix);
+    } else says.replaceChildren(el('b', why), fix);
     if (agent) $('trail').replaceChildren(el('h2', 'What the agent did'), ...agent.steps.map((s, i) => nth(el('p', s.did === 'read' ? `Read the page "${s.for}"` : `Searched Wikipedia for "${s.for}"`, 'w'), i * 9)), nth(el('p', agent.reason, 'w'), agent.steps.length * 9));
-    if (ok) { proof($('shareProof'), r.evidence, r.checks, null, r.evidence.models); $('shareProof').hidden = false; e.target.reset(); yay(); }
+    if (judged) { proof($('shareProof'), r.evidence, r.checks, null, r.evidence.models); $('shareProof').hidden = false; }
+    if (ok) e.target.reset(); if (sure) yay();
   } catch (err) { says.textContent = err.message; } finally { go.disabled = false; if (pen.dataset.mood === 'work') mood(''); }
 });
 $('staffForm').addEventListener('submit', async e => {

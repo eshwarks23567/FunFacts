@@ -127,8 +127,10 @@ async def main():
     page |= {"url": "u", "text": line + ", which few people know. " * 3}
     pipeline.run = real_run
 
+    fun = 4
+
     async def ask(http, model, system, user):
-        return [[1, "", 4, 6, 0, ""]], {"model": model, "calls": 1, "usd": .001, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
+        return [[1, "", fun, 6, 0, ""]], {"model": model, "calls": 1, "usd": .001, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
 
     async def embed(http, texts):
         return [vec(7) for _ in texts], {"usd": 0, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
@@ -153,8 +155,16 @@ async def main():
     ruling = "crash"
     s = await send("Quokkas can climb trees.", link, line)
     assert s["status"] == "waiting" and await pipeline.decide(db, s["id"], False)
-    ruling = "ask_adult"
+    fun = 2  # dull: the reader still hears whether it is true, and it is never published
+    ruling = "approve"
     s = await send("Quokkas can climb trees.", link, line)
+    assert (s["status"], s["rejected_for"], s["checks"]["fun"], s["evidence"]["agent"]["verdict"]) == ("refused", "fun", 2, "approve")
+    ruling = "refuse"
+    assert (await send("Quokkas can climb trees.", link, line))["rejected_for"] == "true"
+    assert await pipeline.waiting(db) == [] and (await ask_topic("quokka"))["facts"] == []
+    fun = 4
+    ruling = "ask_adult"
+    s = await send("Quokkas can climb trees", link, line)  # the missing full stop is added, as the stored text below shows
     assert s["status"] == "waiting" and "_vec" not in s and [w["id"] for w in await pipeline.waiting(db)] == [s["id"]]
     assert (await ask_topic("quokka"))["facts"] == []
     done = await pipeline.decide(db, s["id"], True)
